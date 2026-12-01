@@ -1,4 +1,5 @@
 import "server-only";
+import type { createOpenRouter } from "@openrouter/ai-sdk-provider";
 
 export function chatModelId() {
   return process.env.OPENROUTER_MODEL?.trim();
@@ -13,4 +14,9 @@ export function embeddingModelId() {
   const model = process.env.OPENROUTER_EMBEDDING_MODEL?.trim();
   if (!model) throw new Error("Brak konfiguracji: ustaw OPENROUTER_EMBEDDING_MODEL na serwerze.");
   return model;
+}
+
+// Wyszukiwanie w internecie (natywne OpenRouter) wspólne dla czatu i misji.
+export function webSearchTool(openrouter: ReturnType<typeof createOpenRouter>) {
+  return openrouter.tools.webSearch({ maxResults: 3, engine: "native" });
 }

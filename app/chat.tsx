@@ -230,6 +230,8 @@ export default function Chat({ demoCases, initialConversationId, startNew = fals
         <Link className={styles.navLink} href="/history" prefetch={false}>Historia</Link>
         <Link className={styles.navLink} href="/profile" prefetch={false}>Profil</Link>
         <Link className={styles.navLink} href="/upload" prefetch={false}>Baza wiedzy</Link>
+        <Link className={styles.navLink} href="/email-triage" prefetch={false}>Triage</Link>
+        <Link className={styles.navLink} href="/misje" prefetch={false}>Misje</Link>
         <Link className={styles.navLink} href="/dashboard" prefetch={false}>Podróże ↗</Link>
         <button type="button" disabled={leaving || imageBusy} onClick={async () => {
           setLeaving(true);

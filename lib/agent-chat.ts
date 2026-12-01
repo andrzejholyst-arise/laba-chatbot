@@ -8,6 +8,7 @@ import { aktualnyCzas } from "./current-time";
 import { consultationCostInputSchema, policzKosztKonsultacji } from "./consultation-cost";
 import { gardenRainInputSchema, opadyDlaOgrodnika } from "./garden-rain";
 import { z } from "zod";
+import { webSearchTool } from "./model";
 import { validateChatImage } from "./chat-upload";
 import { imageGenerationTool } from "./generate-studio-image";
 import { observeStreamModel } from "./response-model";
@@ -107,7 +108,7 @@ export async function chatResponse(request: Request, body: { messages: unknown[]
     const rawTools = {
       ...workshopTools(request, model, (): string[] => Object.keys(rawTools), latestUserText, previousAssistantText, () => { knowledgeUsed = true; }),
       odpowiedzPoPolsku: polishSpeechTool(apiKey),
-      webSearch: openrouter.tools.webSearch({ maxResults: 3, engine: "native" }),
+      webSearch: webSearchTool(openrouter),
       aktualnyCzas: tool({
         description: "Zwraca aktualną datę, dzień tygodnia i godzinę w Europe/Warsaw. Użyj przy pytaniach o dzisiejszą datę lub godzinę oraz wyrażeniach względnych: dziś, jutro, wczoraj, za ile dni. Pobierz czas przed ustaleniem daty lub obliczeniem liczby dni; nie zgaduj bieżącej daty na podstawie wiedzy modelu.",
         inputSchema: z.strictObject({}),

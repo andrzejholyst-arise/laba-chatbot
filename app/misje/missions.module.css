@@ -1,0 +1,37 @@
+.page { max-width: 960px; padding: 36px 22px 70px; margin: 0 auto; }
+.header { display: flex; justify-content: space-between; align-items: center; gap: 20px; }
+.header p { font-size: .75rem; letter-spacing: .15em; }
+.navigation { display: flex; gap: 18px; flex-wrap: wrap; }
+.page a { color: inherit; }
+.list { list-style: none; margin: 24px 0 0; padding: 0; display: grid; gap: 12px; }
+.list button { display: grid; gap: 4px; width: 100%; text-align: left; border: 1px solid var(--border); border-radius: 12px; padding: 14px 18px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.list button[aria-pressed="true"] { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
+.list span { color: var(--muted); font-size: .92rem; }
+.page form { display: grid; gap: 14px; margin-top: 28px; }
+.field { display: grid; gap: 6px; }
+.page label { font-weight: 700; }
+.page input { box-sizing: border-box; width: 100%; padding: 14px; border: 1px solid var(--border); border-radius: 12px; color: inherit; background: var(--field); font: inherit; }
+.page small { color: var(--muted); }
+.page form button { justify-self: start; border: 0; border-radius: 12px; padding: 14px 20px; background: var(--primary); color: var(--on-primary); font: inherit; cursor: pointer; }
+.page form button:disabled { opacity: .6; cursor: wait; }
+.error { color: var(--error-text); }
+.report { margin-top: 36px; border-top: 1px solid var(--border); padding-top: 12px; overflow-wrap: anywhere; line-height: 1.6; }
+.report h2 { font-size: 1.15rem; margin: 22px 0 6px; }
+.tableWrap { overflow-x: auto; }
+.report table { border-collapse: collapse; width: 100%; min-width: 520px; }
+.report th, .report td { border: 1px solid var(--border); padding: 10px 12px; text-align: left; vertical-align: top; }
+.report thead th { background: var(--field); }
+.nodata { color: var(--muted); font-style: italic; }
+.sources { list-style: none; padding-left: 0; }
+.executed { margin-top: 28px; color: var(--muted); font-size: .9rem; }
+.copy { border: 1px solid var(--border); border-radius: 12px; padding: 10px 16px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.guide { margin: 6px 0 0 4px; font-size: .92rem; }
+.guide summary { cursor: pointer; color: var(--muted); }
+.guide dt { font-weight: 700; margin-top: 8px; }
+.guide dd { margin: 2px 0 0; }
+.guide ul { margin: 2px 0 0; padding-left: 20px; }
+.runs { margin-top: 32px; }
+.runs ul { list-style: none; padding: 0; display: grid; gap: 8px; }
+.runs button { display: grid; gap: 2px; width: 100%; text-align: left; border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px; background: transparent; color: inherit; font: inherit; cursor: pointer; }
+.runs button[aria-pressed="true"] { border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
+.runs button span { color: var(--muted); font-size: .9rem; overflow-wrap: anywhere; }
