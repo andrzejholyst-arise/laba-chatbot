@@ -32,7 +32,9 @@ export async function proxy(request: NextRequest) {
     } catch { /* Brak potwierdzonej sesji oznacza brak dostępu. */ }
   }
   const path = request.nextUrl.pathname;
-  const publicRoute = path === "/login" || path === "/auth/callback" || path === "/auth/google";
+  // Endpointy dla automatu (cron, webhook) nie mają ciasteczek: same sprawdzają sekret z nagłówka Authorization.
+  const automationRoute = path.startsWith("/api/cron/");
+  const publicRoute = path === "/login" || path === "/auth/callback" || path === "/auth/google" || automationRoute;
   if (!authenticated && !publicRoute) {
     const denied = path.startsWith("/api/")
       ? NextResponse.json({ error: { message: "Sesja wygasła. Zaloguj się ponownie." } }, { status: 401 })

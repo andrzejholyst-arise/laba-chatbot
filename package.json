@@ -20,6 +20,9 @@
     "test:agent": "node --test tests/agent-loop.test.mjs",
     "test:budget": "node --test tests/task-budget.test.mjs",
     "test:stop": "node --test tests/stop.test.mjs",
+    "briefing:test": "node scripts/briefing-test.mjs",
+    "briefing:prod": "node scripts/briefing-test.mjs prod",
+    "test:briefing": "node --test tests/briefing.test.mjs",
     "test:dashboard": "node --test tests/dashboard.test.mjs tests/dashboard-comparison.test.mjs"
   },
   "dependencies": {

@@ -20,3 +20,8 @@ export function embeddingModelId() {
 export function webSearchTool(openrouter: ReturnType<typeof createOpenRouter>) {
   return openrouter.tools.webSearch({ maxResults: 3, engine: "native" });
 }
+
+// Model porannego briefingu; bez OPENROUTER_BRIEFING_MODEL używamy modelu czatu.
+export function briefingModelId() {
+  return process.env.OPENROUTER_BRIEFING_MODEL?.trim() || chatModelId();
+}

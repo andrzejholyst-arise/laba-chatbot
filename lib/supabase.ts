@@ -1,7 +1,10 @@
 import "server-only";
 import { createClient } from "@supabase/supabase-js";
 
-// Wywołuj dopiero po sprawdzeniu sesji. Import nie łączy się z bazą.
+// Połączenie z kluczem secret (omija RLS). Świadomy wyjątek: używamy go wyłącznie dla tabeli
+// briefings, którą zapisuje automat (cron, webhook) bez zalogowanej osoby. Rozmów, wiadomości,
+// profili ani bazy wiedzy nie czytamy tym połączeniem; te dane idą przez userDb (sesja + RLS).
+// Wywołuj dopiero po sprawdzeniu sekretu automatu. Import nie łączy się z bazą.
 export function getSupabase() {
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SECRET_KEY;
