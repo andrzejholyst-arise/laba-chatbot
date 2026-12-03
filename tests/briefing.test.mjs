@@ -84,7 +84,7 @@ test("briefing: status i liczby spoza danych", async (t) => {
 // Atrapy wszystkich źródeł; zewnętrzne adresy nie są wywoływane naprawdę.
 function mockWorld(t, { weather = true, nbp = true, news = true, summaryLines } = {}) {
   const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Warsaw", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
-  const calls = { openrouter: 0, inserts: [] };
+  const calls = { openrouter: 0, inserts: [], rows: [], queries: [] };
   const rss = `<rss><channel>${["1", "2", "3"].map(n => item(`Wiadomość ${n}`, `Serwis ${n}`, new Date().toUTCString(), `https://news.google.com/rss/articles/${n}`)).join("")}</channel></rss>`;
   t.mock.method(globalThis, "fetch", async (url, init) => {
     const address = String(url);
@@ -100,8 +100,15 @@ function mockWorld(t, { weather = true, nbp = true, news = true, summaryLines } 
       return Response.json({ id: "x", created: 1, model: "test/model", choices: [{ index: 0, finish_reason: "stop", message: { role: "assistant", content: JSON.stringify({ zdania: summaryLines }) } }], usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 } });
     }
     if (address.startsWith("http://supabase.test/rest/v1/briefings")) {
-      calls.inserts.push(JSON.parse(init.body));
-      return Response.json({ id: 1, created_at: "2026-12-03T08:00:00Z" }, { status: 201 });
+      if (init?.method === "POST") {
+        const row = JSON.parse(init.body);
+        calls.inserts.push(row);
+        calls.rows.push({ id: calls.rows.length + 1, created_at: new Date().toISOString(), status: row.status, trigger_type: row.trigger_type });
+        return Response.json({ id: calls.rows.length, created_at: calls.rows.at(-1).created_at }, { status: 201 });
+      }
+      calls.queries.push(address);
+      // Atrapa odczytu: wiersze „cron” bez statusu „błąd” (zakres doby sprawdza osobny test).
+      return Response.json(calls.rows.filter(row => row.trigger_type === "cron" && row.status !== "błąd").slice(0, 1));
     }
     throw new Error(`Nieoczekiwane wywołanie: ${address}`);
   });
@@ -169,8 +176,68 @@ test("cron: nagłówek x-vercel-cron-schedule daje wyzwalacz cron, jego brak rę
   const { GET } = await app("app/api/cron/morning/route.ts");
   process.env.CRON_SECRET = "test-only-secret";
   const call = extra => GET(new Request("http://localhost:3000/api/cron/morning", { headers: { authorization: "Bearer test-only-secret", ...extra } }));
-  assert.equal((await call({ "x-vercel-cron-schedule": "0 5 * * *" })).status, 200);
+  assert.equal((await call({ "x-vercel-cron-schedule": "0 8 * * 1-5" })).status, 200);
   assert.equal((await call({})).status, 200);
   assert.deepEqual(calls.inserts.map(row => row.trigger_type), ["cron", "ręcznie"]);
+  delete process.env.CRON_SECRET;
+});
+
+test("czas: polski z dopiskiem strefy, granice polskiej doby w UTC", async (t) => {
+  const app = await loadApp(t);
+  const { czasPL, warsawDay } = await app("lib/briefing-format.ts");
+  assert.match(czasPL("2026-12-03T17:35:05Z"), /3 gru 2026, 18:35 CET/);
+  assert.match(czasPL("2026-07-03T04:00:00Z"), /3 lip 2026, 06:00 CEST/);
+  // Zima: polska doba 3 grudnia = od 2 grudnia 23:00 UTC; lato: od 2 lipca 22:00 UTC.
+  assert.deepEqual(warsawDay(new Date("2026-12-03T17:35:05Z")), { date: "2026-12-03", startUtc: "2026-12-02T23:00:00.000Z", endUtc: "2026-12-03T23:00:00.000Z" });
+  assert.deepEqual(warsawDay(new Date("2026-07-03T04:00:00Z")), { date: "2026-07-03", startUtc: "2026-07-02T22:00:00.000Z", endUtc: "2026-07-03T22:00:00.000Z" });
+  // 23:30 UTC to już następny dzień po polsku; doba z przejściem na czas letni (29 marca 2026) ma 23 godziny.
+  assert.equal(warsawDay(new Date("2026-12-03T23:30:00Z")).date, "2026-12-04");
+  assert.deepEqual(warsawDay(new Date("2026-03-29T10:00:00Z")), { date: "2026-03-29", startUtc: "2026-03-28T23:00:00.000Z", endUtc: "2026-03-29T22:00:00.000Z" });
+});
+
+test("briefing: drugi cron tego dnia nie tworzy briefingu, ręczny zawsze tworzy", async (t) => {
+  const app = await loadApp(t);
+  const calls = mockWorld(t, { summaryLines: GOOD });
+  const { runMorningBriefing } = await app("lib/briefing.ts");
+  const first = await runMorningBriefing({ trigger: "cron" });
+  assert.equal(first.created, true);
+  const openrouterAfterFirst = calls.openrouter;
+  const second = await runMorningBriefing({ trigger: "cron" });
+  assert.equal(second.created, false);
+  assert.equal(second.id, first.id);
+  assert.equal(calls.inserts.length, 1, "drugi cron niczego nie zapisuje");
+  assert.equal(calls.openrouter, openrouterAfterFirst, "drugi cron nie woła modelu");
+  assert.match(calls.queries[0], /trigger_type=eq\.cron/);
+  assert.match(calls.queries[0], /status=neq\./);
+  assert.match(calls.queries[0], /created_at=gte\./);
+  assert.match(calls.queries[0], /created_at=lt\./);
+  const manual = await runMorningBriefing({ trigger: "ręcznie" });
+  assert.equal(manual.created, true);
+  assert.equal(calls.inserts.length, 2);
+  assert.equal(calls.inserts[1].trigger_type, "ręcznie");
+  assert.match(first.createdAt, /Z$/, "czas w UTC");
+});
+
+test("cron: odpowiedź ma krótkie podsumowanie, a powtórka mówi, że briefing już jest", async (t) => {
+  const app = await loadApp(t);
+  const calls = mockWorld(t, { summaryLines: GOOD });
+  const { GET } = await app("app/api/cron/morning/route.ts");
+  process.env.CRON_SECRET = "test-only-secret";
+  const log = t.mock.method(console, "log", () => {});
+  const call = () => GET(new Request("http://localhost:3000/api/cron/morning", { headers: { authorization: "Bearer test-only-secret", "x-vercel-cron-schedule": "0 8 * * 1-5" } }));
+  const first = await (await call()).json();
+  assert.equal(first.wyzwalacz, "cron");
+  assert.equal(first.status, "ok");
+  assert.equal(first.utworzony, true);
+  assert.match(first.godzina, /\d{4}, \d{2}:\d{2} (CET|CEST)$/);
+  assert.match(first.godzinaUTC, /Z$/);
+  assert.match(first.skrot, /^cron · ok · /);
+  const secondResponse = await call();
+  const second = await secondResponse.json();
+  assert.equal(secondResponse.status, 200);
+  assert.equal(second.utworzony, false);
+  assert.match(second.komunikat, /już istnieje/);
+  assert.equal(calls.inserts.length, 1);
+  assert.match(log.mock.calls.map(c => c.arguments[0]).join("\n"), /\[briefing\] cron · ok · .*nr 1[\s\S]*już istniał/);
   delete process.env.CRON_SECRET;
 });

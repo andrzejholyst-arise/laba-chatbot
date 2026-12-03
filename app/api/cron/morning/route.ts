@@ -1,5 +1,6 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { BriefingFailure, runMorningBriefing } from "../../../../lib/briefing";
+import { czasPL } from "../../../../lib/briefing-format";
 
 // Czas pracy jak w innych endpointach z modelem (60 s pracy + zapas na zamknięcie odpowiedzi).
 export const maxDuration = 65;
@@ -25,9 +26,14 @@ export async function GET(request: Request) {
     // Nagłówek jest czytany dopiero po sprawdzeniu sekretu i służy tylko do opisu wyzwalacza.
     const trigger = request.headers.has("x-vercel-cron-schedule") ? "cron" : "ręcznie";
     const briefing = await runMorningBriefing({ trigger, signal: request.signal });
+    // Krótkie podsumowanie na początku odpowiedzi i w logu (Vercel pokazuje logi funkcji): wyzwalacz, status, godzina.
+    const godzina = czasPL(briefing.createdAt);
+    const summary = { skrot: `${briefing.trigger} · ${briefing.status} · ${godzina}`, wyzwalacz: briefing.trigger, status: briefing.status, godzina, godzinaUTC: briefing.createdAt, id: briefing.id };
+    console.log(`[briefing] ${summary.skrot} · nr ${briefing.id}${briefing.created ? "" : " · już istniał, nie utworzono drugiego"}`);
+    if (!briefing.created) return Response.json({ ...summary, utworzony: false, komunikat: `Briefing z wyzwalaczem „cron” na dziś już istnieje (nr ${briefing.id}, ${godzina}). Nie utworzono drugiego.` }, { headers });
     // Status "błąd": wiersz z przyczyną jest zapisany, a odpowiedź 502 pozwala harmonogramowi odnotować porażkę.
-    if (briefing.status === "błąd") return Response.json({ error: { code: "no_data", message: "Żadne źródło danych nie odpowiedziało. Zapisano briefing ze statusem „błąd”." }, id: briefing.id, status: briefing.status, content: briefing.content }, { status: 502, headers });
-    return Response.json(briefing, { headers });
+    if (briefing.status === "błąd") return Response.json({ ...summary, utworzony: true, error: { code: "no_data", message: "Żadne źródło danych nie odpowiedziało. Zapisano briefing ze statusem „błąd”." }, content: briefing.content }, { status: 502, headers });
+    return Response.json({ ...summary, utworzony: true, content: briefing.content, sources: briefing.sources }, { headers });
   } catch (error) {
     if (error instanceof BriefingFailure) return Response.json({ error: { code: error.code, message: error.message } }, { status: error.status, headers });
     return Response.json({ error: { code: "briefing_error", message: "Nie udało się przygotować briefingu. Nic nie zapisano." } }, { status: 502, headers });

@@ -34,10 +34,12 @@ const text = await response.text();
 let body = null;
 try { body = JSON.parse(text); } catch { /* odpowiedź nie jest JSON-em */ }
 console.log(`Status odpowiedzi: ${response.status}`);
-if (response.ok && body?.content) {
-  console.log(`Briefing nr ${body.id}, status: ${body.status} (${body.trigger}, ${body.createdAt}):\n\n${body.content}`);
+if (response.ok && body?.utworzony === false) {
+  console.log(body.komunikat);
+} else if (response.ok && body?.content) {
+  console.log(`Briefing nr ${body.id}: ${body.skrot} (UTC: ${body.godzinaUTC})\n\n${body.content}`);
 } else {
   console.log(`Błąd: ${body?.error?.message ?? text.slice(0, 300)}`);
-  if (body?.id) console.log(`Zapisano wiersz nr ${body.id} ze statusem: ${body.status}.\n\n${body.content ?? ""}`);
+  if (body?.id) console.log(`Zapisano wiersz nr ${body.id}: ${body.skrot}\n\n${body.content ?? ""}`);
   process.exit(1);
 }

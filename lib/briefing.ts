@@ -7,14 +7,13 @@ import { waluty } from "./currency";
 import { prasowka, type NewsItem } from "./news";
 import { BRIEFING_CITY, BRIEFING_CURRENCIES, BRIEFING_NEWS_TOPIC } from "./briefing-config";
 import { briefingModelId } from "./model";
-import { saveBriefing, type BriefingTrigger } from "./briefing-store";
-import { briefingStatus, opisPogody, ungroundedNumbers } from "./briefing-format";
+import { findCronBriefing, saveBriefing, type BriefingTrigger } from "./briefing-store";
+import { briefingStatus, czasPL, opisPogody, ungroundedNumbers, warsawDay } from "./briefing-format";
 
 import { BriefingFailure } from "./briefing-error";
 export { BriefingFailure };
 
 const dateFormat = new Intl.DateTimeFormat("pl-PL", { dateStyle: "medium", timeZone: "Europe/Warsaw" });
-const timeFormat = new Intl.DateTimeFormat("pl-PL", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Warsaw" });
 const summarySchema = z.strictObject({ zdania: z.array(z.string()) });
 
 // Nazwy brakujących zmiennych (nigdy wartości).
@@ -32,10 +31,22 @@ function missingConfiguration() {
 // (content ma osobne sekcje, a sources osobne klucze).
 // Status: "ok" (komplet), "częściowy" (czegoś brakuje, briefing powstaje z tego, co jest),
 // "błąd" (żadne źródło nie odpowiedziało; wiersz z przyczyną jest zapisany, model nie jest wywoływany).
+function alreadyExists(existing: { id: string; createdAt: string; status: string }) {
+  return { created: false as const, id: existing.id, createdAt: existing.createdAt, status: existing.status, trigger: "cron" as const };
+}
+
 export async function runMorningBriefing(options: { trigger: BriefingTrigger; signal?: AbortSignal }) {
   const missing = missingConfiguration();
   if (missing.length) throw new BriefingFailure("missing_configuration", `Brak konfiguracji na serwerze: ustaw ${missing.join(", ")}.`, 503);
   const signal = AbortSignal.any([AbortSignal.timeout(55_000), ...(options.signal ? [options.signal] : [])]);
+  // Harmonogram bywa wywołany dwa razy: gdy briefing „cron” na dziś już istnieje, nie tworzymy drugiego.
+  // Wywołania ręczne zawsze tworzą nowy briefing.
+  const day = warsawDay();
+  if (options.trigger === "cron") {
+    const existing = await findCronBriefing(day);
+    if (existing) return alreadyExists(existing);
+  }
+  const startedAt = new Date().toISOString();
   const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Warsaw", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 
   const [weather, rateResults, news] = await Promise.all([
@@ -74,8 +85,9 @@ export async function runMorningBriefing(options: { trigger: BriefingTrigger; si
   if (status0 === "błąd") {
     // Żadne źródło nie odpowiedziało: zapisujemy wiersz z przyczyną, bez wywoływania modelu.
     const content = ["BŁĄD: briefing nie powstał, bo żadne źródło danych nie odpowiedziało.", "", "Przyczyny:", ...missingData.map(line => `- ${line}`)].join("\n");
-    const saved = await saveBriefing({ content, status: "błąd", trigger: options.trigger, sources: { schemat: 2, dane: sourceData, podsumowanie: null, brakuje: missingData } });
-    return { id: saved.id, createdAt: saved.createdAt, status: "błąd" as const, trigger: options.trigger, content, sources: sourceData };
+    const saved = await saveBriefing({ content, status: "błąd", trigger: options.trigger, sources: { schemat: 2, czasUTC: startedAt, dane: sourceData, podsumowanie: null, brakuje: missingData } });
+    if (saved.duplicate) return alreadyExists((await findCronBriefing(day)) ?? { id: "?", createdAt: startedAt, status: "ok" });
+    return { created: true as const, id: saved.id, createdAt: saved.createdAt, status: "błąd" as const, trigger: options.trigger, content, sources: sourceData };
   }
 
   // Podsumowanie od modelu: tylko z pobranych liczb. Zdania jako elementy listy; liczby sprawdza serwer.
@@ -115,24 +127,30 @@ export async function runMorningBriefing(options: { trigger: BriefingTrigger; si
 
   const status = briefingStatus({ weather: weather.ok, rates: okRates, ratesTotal: rates.length, news: newsState, summary: !!summary });
   // Treść: sekcje osobno. Linki dopisuje kod, dokładnie te z kanału RSS.
-  const lines = ["PODSUMOWANIE (napisane przez model wyłącznie z danych poniżej)", summary || "Brak podsumowania.", ""];
+  const lines = ["Godziny w treści podano w czasie polskim (Europe/Warsaw); w bazie czas zapisano w UTC.", "", "PODSUMOWANIE (napisane przez model wyłącznie z danych poniżej)", summary || "Brak podsumowania.", ""];
   // Sekcja Pogoda: pogoda na dziś dla miasta z konfiguracji i jego lokalizacja (kraj, województwo, strefa czasowa).
   lines.push(`POGODA — ${weather.ok ? weather.miasto : city}`);
   if (weather.ok) lines.push(
     `Lokalizacja: ${weather.miasto}, ${weather.region ?? "brak województwa"}, ${weather.kraj}; strefa czasowa ${weather.strefa}.`,
     `Dziś (${weather.data}): ${opisPogody(weather.kodPogodyWMO)}; temperatura od ${weather.temperaturaMinC}°C do ${weather.temperaturaMaxC}°C; opady ${weather.opadyMm} mm.`,
-    `Źródło: Open-Meteo, pobrano ${timeFormat.format(new Date(weather.retrievedAt))}.`);
+    `Źródło: Open-Meteo, pobrano ${czasPL((weather.retrievedAt))}.`);
   else lines.push("Brak danych o pogodzie (szczegóły w sekcji BRAKUJE).");
   lines.push("", "DANE ŹRÓDŁOWE");
   for (const [code, rate] of rates) if (rate.ok) {
     const old = rate.dataKursu !== null && rate.dataKursu < today;
-    lines.push(`Kurs ${code} — ${rate.kursPLN} PLN (NBP, kurs z dnia ${rate.dataKursu}${old ? ", to nie jest dzisiejszy kurs: ostatni opublikowany" : ""}; pobrano ${timeFormat.format(new Date(rate.retrievedAt))}).`);
+    lines.push(`Kurs ${code} — ${rate.kursPLN} PLN (NBP, kurs z dnia ${rate.dataKursu}${old ? ", to nie jest dzisiejszy kurs: ostatni opublikowany" : ""}; pobrano ${czasPL((rate.retrievedAt))}).`);
   }
-  if (items.length && news.ok) lines.push(`Wiadomości — ${BRIEFING_NEWS_TOPIC}, ostatnie 7 dni (Google News RSS, pobrano ${timeFormat.format(new Date(news.retrievedAt))}):`,
+  if (items.length && news.ok) lines.push(`Wiadomości — ${BRIEFING_NEWS_TOPIC}, ostatnie 7 dni (Google News RSS, pobrano ${czasPL((news.retrievedAt))}):`,
     ...items.map((item, index) => `${index + 1}. ${item.title} — ${item.source}, ${dateFormat.format(new Date(item.publishedAt))}\n   ${item.link}`));
   if (missingData.length) lines.push("", "BRAKUJE", ...missingData.map(line => `- ${line}`));
   const content = lines.join("\n");
+  // Tuż przed zapisem sprawdzamy jeszcze raz: równoległe wywołanie mogło zdążyć w czasie generowania.
+  if (options.trigger === "cron") {
+    const existing = await findCronBriefing(day);
+    if (existing) return alreadyExists(existing);
+  }
   const saved = await saveBriefing({ content, status, trigger: options.trigger,
-    sources: { schemat: 2, dane: sourceData, podsumowanie: summary ? { tekst: summary, model } : null, brakuje: missingData } });
-  return { id: saved.id, createdAt: saved.createdAt, status, trigger: options.trigger, content, sources: sourceData };
+    sources: { schemat: 2, czasUTC: startedAt, dane: sourceData, podsumowanie: summary ? { tekst: summary, model } : null, brakuje: missingData } });
+  if (saved.duplicate) return alreadyExists((await findCronBriefing(day)) ?? { id: "?", createdAt: startedAt, status });
+  return { created: true as const, id: saved.id, createdAt: saved.createdAt, status, trigger: options.trigger, content, sources: sourceData };
 }
