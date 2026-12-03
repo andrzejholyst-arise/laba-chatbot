@@ -9,7 +9,7 @@ export async function loadApp(t, { persistence = false, profile = false, knowled
   const temp = await mkdtemp(resolve(".next/app-tests-"));
   t.after(() => rm(temp, { recursive: true, force: true }));
   const files = (await readdir("lib")).filter((name) => name.endsWith(".ts")).map((name) => `lib/${name}`);
-  files.push("proxy.ts", "app/auth/callback/route.ts", "app/api/dashboard/route.ts", "app/api/agent/route.ts", "app/api/logout/route.ts", "app/api/conversations/route.ts", "app/api/profile/route.ts", "app/api/knowledge/route.ts", "app/api/cron/morning/route.ts");
+  files.push("proxy.ts", "app/auth/callback/route.ts", "app/api/dashboard/route.ts", "app/api/agent/route.ts", "app/api/logout/route.ts", "app/api/conversations/route.ts", "app/api/profile/route.ts", "app/api/knowledge/route.ts", "app/api/cron/morning/route.ts", "app/api/webhook/route.ts");
   for (const path of files) {
     // server-only jest sprawdzane przez Next.js podczas buildu; testy działają w Node.
     const source = (await readFile(path, "utf8")).replace(/(from ["']next\/(?:headers|navigation|server))(["'])/g, "$1.js$2").replace(/^import "server-only";\s*/m, "").replace(/(from\s+["'])(\.[^"']+)(["'])/g, "$1$2.mjs$3");

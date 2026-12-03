@@ -33,7 +33,7 @@ export async function proxy(request: NextRequest) {
   }
   const path = request.nextUrl.pathname;
   // Endpointy dla automatu (cron, webhook) nie mają ciasteczek: same sprawdzają sekret z nagłówka Authorization.
-  const automationRoute = path.startsWith("/api/cron/");
+  const automationRoute = path.startsWith("/api/cron/") || path === "/api/webhook";
   const publicRoute = path === "/login" || path === "/auth/callback" || path === "/auth/google" || automationRoute;
   if (!authenticated && !publicRoute) {
     const denied = path.startsWith("/api/")

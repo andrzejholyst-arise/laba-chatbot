@@ -23,6 +23,20 @@ export async function findCronBriefing(range: { startUtc: string; endUtc: string
   return row ? { id: String(row.id), createdAt: new Date(row.created_at).toISOString(), status: String(row.status) } : null;
 }
 
+export type StoredBriefing = { id: string; createdAt: string; content: string; status: string; trigger: string };
+
+// Najnowsze briefingi dla strony /briefings (wspólne dla wszystkich zalogowanych). Wywołuj dopiero po
+// sprawdzeniu zalogowanej osoby: połączenie kluczem secret omija RLS.
+export async function listBriefings(limit = 20): Promise<StoredBriefing[]> {
+  const { data, error } = await getSupabase().from("briefings").select("id, created_at, content, status, trigger_type")
+    .order("created_at", { ascending: false }).limit(limit);
+  if (error) {
+    console.error(`[briefing] lista nieudana [${error.code ?? "?"}] ${String(error.message).slice(0, 200)}`);
+    throw new BriefingFailure("read_failed", `Nie udało się wczytać briefingów [${error.code ?? "?"}]. Sprawdź tabelę briefings i SUPABASE_SECRET_KEY.`, 503);
+  }
+  return (data ?? []).map(row => ({ id: String(row.id), createdAt: new Date(row.created_at).toISOString(), content: String(row.content), status: String(row.status), trigger: String(row.trigger_type) }));
+}
+
 export async function saveBriefing(briefing: { content: string; status: BriefingStatus; trigger: BriefingTrigger; sources: unknown }) {
   const { data, error } = await getSupabase().from("briefings")
     .insert({ content: briefing.content, status: briefing.status, trigger_type: briefing.trigger, sources: briefing.sources })

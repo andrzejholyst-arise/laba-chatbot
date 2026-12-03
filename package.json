@@ -21,7 +21,11 @@
     "test:budget": "node --test tests/task-budget.test.mjs",
     "test:stop": "node --test tests/stop.test.mjs",
     "briefing:test": "node scripts/briefing-test.mjs",
+    "webhook:test": "node scripts/webhook-test.mjs",
+    "webhook:test:bad-secret": "node scripts/webhook-test.mjs bad-secret",
+    "webhook:test:bad-data": "node scripts/webhook-test.mjs bad-data",
     "briefing:prod": "node scripts/briefing-test.mjs prod",
+    "test:webhook": "node --test tests/webhook.test.mjs",
     "test:briefing": "node --test tests/briefing.test.mjs",
     "test:dashboard": "node --test tests/dashboard.test.mjs tests/dashboard-comparison.test.mjs"
   },

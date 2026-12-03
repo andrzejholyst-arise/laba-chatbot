@@ -10,5 +10,5 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 ## Wyjątki od zasad dostępu (świadome)
 
-- Tabela `briefings` korzysta z klucza secret (`lib/supabase.ts`, `lib/briefing-store.ts`), bo briefing jest wspólny i zapisuje go automat bez zalogowanej osoby. Rozmów, wiadomości, profili i bazy wiedzy tym połączeniem nie czytamy; one idą przez klienta zalogowanej osoby (`lib/user-db.ts`) i RLS.
-- Endpointy dla automatu (`/api/cron/*`, webhooki) sprawdzają sekret z nagłówka `Authorization` zamiast zalogowanej osoby. Odmowa to 401 i dzieje się przed wywołaniem modelu. `proxy.ts` przepuszcza tylko ścieżki `/api/cron/`; sekretu nie umieszczamy w adresie URL.
+- Tabela `briefings` korzysta z klucza secret (`lib/supabase.ts`, `lib/briefing-store.ts`), bo briefing jest wspólny i zapisuje go automat bez zalogowanej osoby. Strona `/briefings` czyta tę tabelę tym połączeniem dopiero po sprawdzeniu, że ktoś jest zalogowany. Rozmów, wiadomości, profili i bazy wiedzy tym połączeniem nie czytamy; one idą przez klienta zalogowanej osoby (`lib/user-db.ts`) i RLS.
+- Endpointy dla automatu (`/api/cron/*`, webhooki) sprawdzają sekret z nagłówka `Authorization` zamiast zalogowanej osoby. Odmowa to 401 i dzieje się przed wywołaniem modelu. `proxy.ts` przepuszcza tylko `/api/cron/` i `/api/webhook`; sekretu nie umieszczamy w adresie URL.

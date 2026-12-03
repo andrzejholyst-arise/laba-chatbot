@@ -1,24 +1,17 @@
-import { createHash, timingSafeEqual } from "node:crypto";
+import { hasAutomationSecret } from "../../../../lib/automation-auth";
 import { BriefingFailure, runMorningBriefing } from "../../../../lib/briefing";
 import { czasPL } from "../../../../lib/briefing-format";
 
 // Czas pracy jak w innych endpointach z modelem (60 s pracy + zapas na zamknięcie odpowiedzi).
 export const maxDuration = 65;
 
-// Porównanie stałoczasowe; skróty SHA-256 mają równą długość.
-function sameSecret(given: string | null, expected: string) {
-  const digest = (value: string) => createHash("sha256").update(value).digest();
-  return given !== null && timingSafeEqual(digest(given), digest(expected));
-}
-
 // Endpoint dla automatu (Vercel Cron): zamiast sesji sprawdza sekret z nagłówka Authorization.
 // Odczyt nagłówka z request sprawia, że handler działa przy każdym wywołaniu (Cache Components
 // nie prerenderuje GET, który czyta dane żądania), więc nie ma pamięci podręcznej.
 export async function GET(request: Request) {
   const headers = { "Cache-Control": "no-store" };
-  const secret = process.env.CRON_SECRET?.trim();
   // Pierwsza operacja: sekret. Bez zmiennej lub przy złym nagłówku nic się nie uruchamia.
-  if (!secret || !sameSecret(request.headers.get("authorization"), `Bearer ${secret}`)) {
+  if (!hasAutomationSecret(request, "CRON_SECRET")) {
     return Response.json({ error: { code: "unauthorized", message: "Brak dostępu." } }, { status: 401, headers });
   }
   try {
