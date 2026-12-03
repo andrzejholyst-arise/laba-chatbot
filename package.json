@@ -22,6 +22,8 @@
     "test:stop": "node --test tests/stop.test.mjs",
     "briefing:test": "node scripts/briefing-test.mjs",
     "webhook:test": "node scripts/webhook-test.mjs",
+    "webhook:test:rezerwacja": "node scripts/webhook-test.mjs rezerwacja",
+    "webhook:test:powtorka": "node scripts/webhook-test.mjs powtorka",
     "webhook:test:bad-secret": "node scripts/webhook-test.mjs bad-secret",
     "webhook:test:bad-data": "node scripts/webhook-test.mjs bad-data",
     "briefing:prod": "node scripts/briefing-test.mjs prod",

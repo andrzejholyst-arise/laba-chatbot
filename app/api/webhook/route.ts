@@ -1,6 +1,6 @@
 import { hasAutomationSecret } from "../../../lib/automation-auth";
 import { BriefingFailure } from "../../../lib/briefing-error";
-import { handleWebhookEvent, MAX_EVENT_BYTES, webhookEventSchema } from "../../../lib/webhook";
+import { handleWebhookEvent, MAX_EVENT_BYTES, parseWebhookEvent } from "../../../lib/webhook";
 
 // Czas pracy jak w innych endpointach z modelem (60 s pracy + zapas na zamknięcie odpowiedzi).
 export const maxDuration = 65;
@@ -17,12 +17,15 @@ export async function POST(request: Request) {
   if (new TextEncoder().encode(raw).byteLength > MAX_EVENT_BYTES) return fail("too_large", `Zdarzenie jest zbyt duże (limit ${MAX_EVENT_BYTES / 1000} KB).`, 413);
   let json: unknown;
   try { json = JSON.parse(raw); } catch { return fail("invalid_json", "Treść żądania nie jest poprawnym JSON-em.", 400); }
-  const parsed = webhookEventSchema.safeParse(json);
-  if (!parsed.success) return fail("invalid_event", "Zły kształt zdarzenia. Wymagane pola: event_id (tekst), type (tekst) i data (obiekt, nie lista).", 400);
+  // Walidacja przed zajęciem event_id: zdarzenie z błędnymi danymi nie blokuje późniejszej, poprawnej wysyłki.
+  const parsed = parseWebhookEvent(json);
+  if (!parsed.ok) return fail("invalid_event", parsed.message, 400);
 
   try {
-    const result = await handleWebhookEvent(parsed.data, request.signal);
-    console.log(`[webhook] ${result.skrot} · nr ${result.id} · zdarzenie ${parsed.data.event_id}`);
+    const result = await handleWebhookEvent(parsed.event, request.signal);
+    console.log(`[webhook] ${result.skrot} · nr ${result.id} · zdarzenie ${parsed.event.event_id}`);
+    // Powtórka to 200: nadawca nie powinien ponawiać, a model nie był wywołany.
+    if (result.powtorka) return Response.json(result, { headers });
     if (result.status === "błąd") return Response.json({ ...result, error: { code: "model_failed", message: "Model nie przygotował reakcji. Zdarzenie zapisano ze statusem „błąd”." } }, { status: 502, headers });
     return Response.json(result, { headers });
   } catch (error) {

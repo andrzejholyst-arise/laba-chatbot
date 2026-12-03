@@ -9,3 +9,20 @@ create table if not exists public.briefings (
 );
 alter table public.briefings enable row level security;
 grant all on table public.briefings to service_role;
+
+-- Zdarzenia webhooka: jedno event_id = jeden wpis (powtórki i równoczesne duplikaty odrzuca unikalny indeks).
+-- Kolumna i indeks zostały już dodane ręcznie w Supabase; poniższe polecenia można uruchomić ponownie bez skutków.
+alter table public.briefings add column if not exists event_id text;
+-- Tworzy indeks tylko wtedy, gdy na event_id nie ma jeszcze żadnego unikalnego indeksu (niezależnie od jego nazwy).
+-- Wiersze bez event_id (cron, ręcznie) mają NULL; unikalny indeks dopuszcza wiele wartości NULL.
+do $$
+begin
+  if not exists (
+    select 1 from pg_index i
+    join pg_attribute a on a.attrelid = i.indrelid and a.attnum = any (i.indkey)
+    where i.indrelid = 'public.briefings'::regclass and i.indisunique and i.indnatts = 1 and a.attname = 'event_id'
+  ) then
+    create unique index briefings_event_id_key on public.briefings (event_id);
+  end if;
+end $$;
+-- Status „w toku” oznacza zdarzenie zajęte przed wywołaniem modelu; po reakcji zmienia się na ok albo błąd.
