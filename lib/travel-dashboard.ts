@@ -10,6 +10,7 @@ import { czas } from "./workshop-tools";
 import { TaskBudget, SOURCE_TIMEOUT_MESSAGE } from "./task-budget";
 import { AGENT_TOOL_TIMEOUT_MS } from "./tool-catalog";
 import { retrievedAt } from "./public-api";
+import type { UsageMeter } from "./usage";
 import { modelFromBody } from "./response-model";
 import { missingDashboardSources, dashboardRequestSchema, dashboardCardsSchema, dashboardSummaryOutputSchema, dashboardResponseSchema, type DashboardQuery, type DashboardCards, type DashboardSummary } from "./dashboard-schema";
 
@@ -67,7 +68,7 @@ export function twoSentences(value: string) {
   return sentences.slice(0, 2);
 }
 
-export async function dashboardSummary(report: { query: DashboardQuery; destination: { city: string; country: string; region: string | null; zone: string }; cards: DashboardCards }, budget: TaskBudget, apiKey?: string, model?: string): Promise<DashboardSummary> {
+export async function dashboardSummary(report: { query: DashboardQuery; destination: { city: string; country: string; region: string | null; zone: string }; cards: DashboardCards }, budget: TaskBudget, apiKey?: string, model?: string, meter?: UsageMeter): Promise<DashboardSummary> {
   const missing = missingDashboardSources(report.cards);
   const failure = (message: string): DashboardSummary => ({ status: "error", message: [missing, message].filter(Boolean).join(" "), retrievedAt: retrievedAt() });
   if (!apiKey || !model) return failure("Podsumowanie wymaga ustawienia OPENROUTER_API_KEY i OPENROUTER_MODEL na serwerze. Karty danych działają niezależnie.");
@@ -85,6 +86,7 @@ export async function dashboardSummary(report: { query: DashboardQuery; destinat
       output: Output.object({ name: "travel_summary", schema: dashboardSummaryOutputSchema }),
       abortSignal: signal, maxRetries: 0,
     }));
+    meter?.add(model, result.usage);
     if (result.finishReason !== "stop") throw new Error("Niepełne podsumowanie");
     const output = dashboardSummaryOutputSchema.parse(result.output);
     return { status: "ok", sentences: missing ? [...output.sentences.slice(0, 2), missing] : output.sentences, modelId: actualModel, retrievedAt: retrievedAt() };
@@ -155,8 +157,8 @@ export async function loadTravelCards(input: DashboardQuery, budget: TaskBudget)
   return report;
 }
 
-export async function loadTravelDashboard(input: DashboardQuery, budget: TaskBudget, apiKey?: string, model?: string) {
+export async function loadTravelDashboard(input: DashboardQuery, budget: TaskBudget, apiKey?: string, model?: string, meter?: UsageMeter) {
   const report = await loadTravelCards(input, budget);
-  const summary = await dashboardSummary(report, budget, apiKey, model);
+  const summary = await dashboardSummary(report, budget, apiKey, model, meter);
   return dashboardResponseSchema.parse({ ...report, summary });
 }

@@ -6,6 +6,7 @@ import { knowledgeImportSchema, splitDocument, type KnowledgeSummary, type Knowl
 import { embedMany } from "ai";
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 import { embeddingModelId, EMBEDDING_DIMENSIONS } from "./model";
+import type { UsageMeter } from "./usage";
 
 export class KnowledgeError extends Error {
   constructor(message: string, readonly status = 503) { super(message); }
@@ -50,7 +51,7 @@ export async function deleteKnowledgeDocument(request: Request, version: Knowled
   if (data !== true) throw new KnowledgeError("Dokument już nie istnieje lub jego wersja się zmieniła. Odśwież listę.", 409);
 }
 
-export async function addKnowledgeDocument(request: Request, input: unknown, progress?: (stage: ImportStage) => void) {
+export async function addKnowledgeDocument(request: Request, input: unknown, progress?: (stage: ImportStage) => void, meter?: UsageMeter) {
   const db = await requireSession(request);
   const parsed = knowledgeImportSchema.safeParse(input);
   if (!parsed.success) throw new KnowledgeError(parsed.error.issues[0]?.message ?? "Nieprawidłowy dokument.", 400);
@@ -91,6 +92,7 @@ export async function addKnowledgeDocument(request: Request, input: unknown, pro
       maxParallelCalls: 1, maxRetries: 0,
       abortSignal: AbortSignal.any([signal, AbortSignal.timeout(45_000)]),
     });
+    meter?.addEmbedding(model, result.usage);
     embeddings = result.embeddings;
     if (embeddings.length !== chunks.length + pending.length || embeddings.some(vector =>
       !Array.isArray(vector) || vector.length !== EMBEDDING_DIMENSIONS || !vector.every(Number.isFinite) || !vector.some(value => value !== 0))) {

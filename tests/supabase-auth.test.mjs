@@ -68,7 +68,7 @@ test("Supabase Auth: rzeczywisty klient SSR, weryfikacja i odmowa przed bazą/mo
   });
   const { proxy } = await app("proxy.ts");
   await t.test("Proxy: strony do /login, API 401, logowanie i callback dostępne", async () => {
-    for (const path of ["/", "/history", "/profile", "/upload?x=1", "/dashboard", "/unknown"]) {
+    for (const path of ["/", "/history", "/profile", "/upload?x=1", "/dashboard", "/admin/security", "/unknown"]) {
       const response = await proxy(new NextRequest(`http://localhost${path}`));
       assert.equal(response.status, 307);
       assert.equal(response.headers.get("location"), path === "/" ? "http://localhost/login" : `http://localhost/login?next=${encodeURIComponent(path)}`);

@@ -7,6 +7,7 @@ import { analysisRequestSchema } from "../../../lib/analysis";
 import { analyzeMessage, analysisError } from "../../../lib/analyze-message";
 import { chatResponse } from "../../../lib/agent-chat";
 import { chatModelId } from "../../../lib/model";
+import { startUsage, UsageError, usageErrorResponse } from "../../../lib/usage";
 
 // Czas pracy wynosi 60 s; zapas hostingu służy tylko domknięciu streamu.
 export const maxDuration = 65;
@@ -27,7 +28,8 @@ export async function POST(request: Request) {
   let budget: TaskBudget | undefined;
   const fail = (code: string, message: string, status: number) => { budget?.dispose(); return Response.json({ error: { code, message } }, { status, headers }); };
   // Pierwsza operacja: sesja. Bez niej nie czytamy body ani nie wywołujemy dostawcy.
-  if (!(await verifiedUser(request))) return fail("unauthorized", "Sesja wygasła. Zaloguj się ponownie.", 401);
+  const user = await verifiedUser(request);
+  if (!user) return fail("unauthorized", "Sesja wygasła. Zaloguj się ponownie.", 401);
   if (!sameOrigin(request)) return fail("forbidden", "Niedozwolone źródło żądania.", 403);
   budget = new TaskBudget(request.signal);
   let body;
@@ -45,11 +47,18 @@ export async function POST(request: Request) {
   if (body.mode === "chat") return chatResponse(request, body, apiKey, model, budget);
 
   const signal = budget.signal;
+  let usage;
+  try { usage = await budget.waitFor(startUsage(user, "/api/agent analyze")); }
+  catch (error) {
+    budget.dispose();
+    if (error instanceof UsageError) return usageErrorResponse(error, headers);
+    return fail("task_timeout", "Upłynął limit 60 sekund na zadanie.", 408);
+  }
   try {
-    const result = await budget.waitFor(analyzeMessage({ message: body.message, variant: body.variant, apiKey, model, signal }));
+    const result = await budget.waitFor(analyzeMessage({ message: body.message, variant: body.variant, apiKey, model, signal, meter: usage.meter }));
     return Response.json(result, { headers });
   } catch (error) {
     const failure = analysisError(error, signal.aborted);
     return fail(failure.code, failure.message, failure.status);
-  } finally { budget.dispose(); }
+  } finally { budget.dispose(); await usage.finish(); }
 }

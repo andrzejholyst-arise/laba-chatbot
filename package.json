@@ -28,6 +28,7 @@
     "webhook:test:bad-data": "node scripts/webhook-test.mjs bad-data",
     "briefing:prod": "node scripts/briefing-test.mjs prod",
     "test:webhook": "node --test tests/webhook.test.mjs",
+    "test:usage": "node --test tests/usage.test.mjs",
     "test:briefing": "node --test tests/briefing.test.mjs",
     "test:dashboard": "node --test tests/dashboard.test.mjs tests/dashboard-comparison.test.mjs"
   },

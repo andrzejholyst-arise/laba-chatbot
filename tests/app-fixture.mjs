@@ -4,7 +4,7 @@ import { pathToFileURL } from "node:url";
 import ts from "typescript";
 
 // Kompilujemy kod aplikacji, bez Next.js i bez ładowania .env.
-export async function loadApp(t, { persistence = false, profile = false, knowledge = false, auth = false } = {}) {
+export async function loadApp(t, { persistence = false, profile = false, knowledge = false, auth = false, usage = false } = {}) {
   await mkdir(".next", { recursive: true });
   const temp = await mkdtemp(resolve(".next/app-tests-"));
   t.after(() => rm(temp, { recursive: true, force: true }));
@@ -71,6 +71,21 @@ export async function loadApp(t, { persistence = false, profile = false, knowled
       export async function loadLatestConversation() { return { conversationId: null, messages: [] }; }
       export async function loadConversation() { return { conversationId: null, messages: [] }; }
       export async function listConversations() { return { conversations: [], nextOffset: null }; }
+    `);
+  }
+  if (!usage) {
+    // Starsze zestawy izolują model od rejestru użycia i limitów (tabele z kluczem secret).
+    // Limity i zapis do api_usage/security_events sprawdza usage.test.mjs (usage: true).
+    await writeFile(join(temp, "lib/usage.mjs"), `
+      export class UsageMeter { inputTokens = 0; outputTokens = 0; models = new Set(); add() {} addEmbedding() {} }
+      export class UsageError extends Error { constructor(message, status, code) { super(message); this.status = status; this.code = code; } }
+      export async function guardUsage() {}
+      export async function openUsage() { return { meter: new UsageMeter(), finish: async () => {} }; }
+      export async function startUsage() { return { meter: new UsageMeter(), finish: async () => {} }; }
+      export function usageErrorResponse(error) { return Response.json({ error: { code: error.code, message: error.message } }, { status: error.status }); }
+      export async function recordSecurityEvent() {}
+      export function isAdmin() { return false; }
+      export function dailyTokenLimit() { return 10000; }
     `);
   }
   return (path) => import(pathToFileURL(join(temp, path.replace(/\.ts$/, ".mjs"))).href);

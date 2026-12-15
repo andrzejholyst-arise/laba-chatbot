@@ -45,8 +45,8 @@ function AccountAvatar({ url, label }: { url: string | null; label: string }) {
   return <span className={styles.avatarFallback} aria-hidden="true">{[...label.trim()][0]?.toLocaleUpperCase("pl") ?? "?"}</span>;
 }
 
-export default function Chat({ demoCases, initialConversationId, startNew = false, userEmail, displayName = null, avatarUrl = null }: {
-  userEmail: string; displayName?: string | null; avatarUrl?: string | null; demoCases: DemoCase[]; initialConversationId?: string; startNew?: boolean;
+export default function Chat({ demoCases, initialConversationId, startNew = false, userEmail, displayName = null, avatarUrl = null, isAdmin = false }: {
+  userEmail: string; isAdmin?: boolean; displayName?: string | null; avatarUrl?: string | null; demoCases: DemoCase[]; initialConversationId?: string; startNew?: boolean;
 }) {
   const { messages, setMessages, sendMessage, status, error, clearError, stop } = useChat<ChatMessage>({
     transport: chatTransport,
@@ -234,6 +234,7 @@ export default function Chat({ demoCases, initialConversationId, startNew = fals
         <Link className={styles.navLink} href="/misje" prefetch={false}>Misje</Link>
         <Link className={styles.navLink} href="/briefings" prefetch={false}>Briefingi</Link>
         <Link className={styles.navLink} href="/dashboard" prefetch={false}>Podróże ↗</Link>
+        {isAdmin && <Link className={styles.navLink} href="/admin/security" prefetch={false}>Bezpieczeństwo</Link>}
         <button type="button" disabled={leaving || imageBusy} onClick={async () => {
           setLeaving(true);
           setLogoutError("");

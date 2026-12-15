@@ -3,6 +3,7 @@ import { generateText, Output } from "ai";
 import { bounded, DashboardFailure, loadTravelCards } from "./travel-dashboard";
 import { TaskBudget } from "./task-budget";
 import { retrievedAt } from "./public-api";
+import type { UsageMeter } from "./usage";
 import { modelFromBody } from "./response-model";
 import { comparisonOutputSchema, dashboardComparisonRequestSchema, dashboardComparisonResponseSchema, missingDashboardSources,
   type ComparisonCityResult, type ComparisonRecommendation, type DashboardCards, type DashboardCityReport, type DashboardComparisonQuery } from "./dashboard-schema";
@@ -27,7 +28,7 @@ export function comparisonEvidence(key: keyof DashboardCards, report: DashboardC
   return null;
 }
 
-async function recommend(cities: [ComparisonCityResult, ComparisonCityResult], budget: TaskBudget, apiKey?: string, model?: string): Promise<ComparisonRecommendation> {
+async function recommend(cities: [ComparisonCityResult, ComparisonCityResult], budget: TaskBudget, apiKey?: string, model?: string, meter?: UsageMeter): Promise<ComparisonRecommendation> {
   const missingSources = cities.flatMap(city => {
     if (city.status === "error") return [`${city.query.miasto}: nie udało się rozpoznać lokalizacji; brak danych pięciu kart.`];
     const missing = missingDashboardSources(city.report.cards);
@@ -52,6 +53,7 @@ async function recommend(cities: [ComparisonCityResult, ComparisonCityResult], b
       output: Output.object({ name: "travel_comparison", schema: comparisonOutputSchema }),
       maxRetries: 0, abortSignal: signal,
     }));
+    meter?.add(model, result.usage);
     if (result.finishReason !== "stop") throw new Error("Niepełna rekomendacja");
     const output = comparisonOutputSchema.parse(result.output);
     const reasons = output.reasons.map(reason => {
@@ -65,7 +67,7 @@ async function recommend(cities: [ComparisonCityResult, ComparisonCityResult], b
   }
 }
 
-export async function loadTravelComparison(input: DashboardComparisonQuery, budget: TaskBudget, apiKey?: string, model?: string) {
+export async function loadTravelComparison(input: DashboardComparisonQuery, budget: TaskBudget, apiKey?: string, model?: string, meter?: UsageMeter) {
   const query = dashboardComparisonRequestSchema.parse(input);
   const loadCity = async (city: DashboardComparisonQuery["cities"][number]): Promise<ComparisonCityResult> => {
     const selected = { ...city, data: query.data };
@@ -76,7 +78,7 @@ export async function loadTravelComparison(input: DashboardComparisonQuery, budg
     }
   };
   const cities = await Promise.all([loadCity(query.cities[0]), loadCity(query.cities[1])]);
-  const recommendation = await recommend(cities, budget, apiKey, model);
+  const recommendation = await recommend(cities, budget, apiKey, model, meter);
   const resolvedQuery = { ...query, cities: cities.map((city, index) => city.status === "ok" ? {
     miasto: city.report.query.miasto, kraj: city.report.query.kraj, ...(city.report.query.region ? { region: city.report.query.region } : {}),
   } : query.cities[index]) };

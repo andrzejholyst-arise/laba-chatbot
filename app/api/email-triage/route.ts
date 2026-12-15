@@ -4,6 +4,7 @@ import { TaskBudget } from "../../../lib/task-budget";
 import { chatModelId } from "../../../lib/model";
 import { MAX_EMAILS, MAX_EMAIL_CHARS, splitEmails, triageRequestSchema, type TriageItem } from "../../../lib/email-triage";
 import { triageEmail, triageError } from "../../../lib/triage-mail";
+import { startUsage, UsageError, usageErrorResponse, type UsageRecord } from "../../../lib/usage";
 
 export const maxDuration = 65;
 const CONCURRENCY = 5;
@@ -12,7 +13,8 @@ export async function POST(request: Request) {
   const headers = { "Cache-Control": "no-store" };
   const fail = (code: string, message: string, status: number) => Response.json({ error: { code, message } }, { status, headers });
   // Pierwsza operacja: sesja. Bez niej nie czytamy body ani nie wywołujemy modelu.
-  if (!(await verifiedUser(request))) return fail("unauthorized", "Sesja wygasła. Zaloguj się ponownie.", 401);
+  const user = await verifiedUser(request);
+  if (!user) return fail("unauthorized", "Sesja wygasła. Zaloguj się ponownie.", 401);
   if (!sameOrigin(request)) return fail("forbidden", "Niedozwolone źródło żądania.", 403);
   let text: string;
   try {
@@ -27,6 +29,12 @@ export async function POST(request: Request) {
   const model = chatModelId();
   if (!apiKey || !model) return fail("missing_configuration", "Brak konfiguracji: ustaw OPENROUTER_API_KEY i OPENROUTER_MODEL na serwerze.", 503);
 
+  let usage: UsageRecord;
+  try { usage = await startUsage(user, "/api/email-triage"); }
+  catch (error) {
+    if (error instanceof UsageError) return usageErrorResponse(error, headers);
+    return fail("usage_unavailable", "Nie udało się sprawdzić limitu użycia. Spróbuj ponownie za chwilę.", 503);
+  }
   const budget = new TaskBudget(request.signal);
   const results: TriageItem[] = new Array(emails.length);
   let next = 0;
@@ -39,7 +47,7 @@ export async function POST(request: Request) {
         continue;
       }
       try {
-        const result = await budget.waitFor(triageEmail({ request, email: emails[index], apiKey, model, signal: budget.signal }));
+        const result = await budget.waitFor(triageEmail({ request, email: emails[index], apiKey, model, signal: budget.signal, meter: usage.meter }));
         results[index] = { index, ok: true, result };
       } catch (error) {
         const failure = triageError(error, budget.signal.aborted);
@@ -50,5 +58,5 @@ export async function POST(request: Request) {
   try {
     await Promise.all(Array.from({ length: Math.min(CONCURRENCY, emails.length) }, worker));
     return Response.json({ results }, { headers });
-  } finally { budget.dispose(); }
+  } finally { budget.dispose(); await usage.finish(); }
 }

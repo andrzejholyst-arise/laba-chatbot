@@ -8,6 +8,7 @@ import { findMission, missionInputProblems, missionRequestSchema, missionValuesS
 import { userDb } from "../../../lib/user-db";
 import { saveMissionRun } from "../../../lib/mission-runs";
 import { missionError, runMission } from "../../../lib/mission-run";
+import { startUsage, UsageError, usageErrorResponse, type UsageRecord } from "../../../lib/usage";
 
 // Najdłuższa misja ma 150 s; zapas hostingu służy tylko domknięciu odpowiedzi.
 export const maxDuration = 155;
@@ -16,7 +17,8 @@ export async function POST(request: Request) {
   const headers = { "Cache-Control": "no-store" };
   const fail = (code: string, message: string, status: number) => Response.json({ error: { code, message } }, { status, headers });
   // Pierwsza operacja: sesja. Bez niej nie czytamy body ani nie wywołujemy modelu.
-  if (!(await verifiedUser(request))) return fail("unauthorized", "Sesja wygasła. Zaloguj się ponownie.", 401);
+  const user = await verifiedUser(request);
+  if (!user) return fail("unauthorized", "Sesja wygasła. Zaloguj się ponownie.", 401);
   if (!sameOrigin(request)) return fail("forbidden", "Niedozwolone źródło żądania.", 403);
   let body;
   try { body = missionRequestSchema.safeParse(await request.json()); } catch { return fail("invalid_request", "Nieprawidłowy format żądania.", 400); }
@@ -32,9 +34,15 @@ export async function POST(request: Request) {
   const model = chatModelId();
   if (!apiKey || !model) return fail("missing_configuration", "Brak konfiguracji: ustaw OPENROUTER_API_KEY i OPENROUTER_MODEL na serwerze.", 503);
 
+  let usage: UsageRecord;
+  try { usage = await startUsage(user, "/api/misje"); }
+  catch (error) {
+    if (error instanceof UsageError) return usageErrorResponse(error, headers);
+    return fail("usage_unavailable", "Nie udało się sprawdzić limitu użycia. Spróbuj ponownie za chwilę.", 503);
+  }
   const budget = new TaskBudget(request.signal, { steps: getAgentStepLimit(), tools: AGENT_TOOL_LIMIT, taskMs: (mission.timeLimitSeconds ?? 60) * 1000, toolMs: AGENT_TOOL_TIMEOUT_MS });
   try {
-    const result = await budget.waitFor(runMission({ mission, values: values.data, apiKey, model, budget }));
+    const result = await budget.waitFor(runMission({ mission, values: values.data, apiKey, model, budget, meter: usage.meter }));
     // Zapis tylko dla misji z włączonym saveRuns i tylko gotowych wyników. Błąd zapisu nie psuje wyniku na ekranie.
     if (mission.saveRuns && !result.noResults && !result.needsInput) {
       try {
@@ -52,5 +60,5 @@ export async function POST(request: Request) {
     const info = error as { name?: string; statusCode?: number; message?: string };
     console.error(`[misje] ${failure.code} | ${info?.name} | status=${info?.statusCode ?? "-"} | ${String(info?.message).slice(0, 300)} | budget=${budget.reason ?? "-"}`);
     return fail(failure.code, failure.message, failure.status);
-  } finally { budget.dispose(); }
+  } finally { budget.dispose(); await usage.finish(); }
 }

@@ -3,6 +3,7 @@ import { APICallError, generateText, NoObjectGeneratedError, Output } from "ai";
 import { z } from "zod";
 import { analysisSchema, type AnalysisVariant } from "./analysis";
 import { instructionsForVariant } from "./analysis-instructions";
+import type { UsageMeter } from "./usage";
 
 const configurationMessage = "Tryb analizy wymaga modelu i dostawcy obsługujących structured_outputs (JSON Schema). Sprawdź możliwości modelu w OpenRouter oraz ustawienie OPENROUTER_MODEL na serwerze i wykonaj ponowne wdrożenie. Model nie został zmieniony automatycznie; przed wyborem innego sprawdź jego koszt.";
 
@@ -18,7 +19,7 @@ const catalogSchema = z.object({
 
 export async function analyzeMessage(options: {
   message: string; apiKey: string; model: string; signal: AbortSignal;
-  variant?: AnalysisVariant;
+  variant?: AnalysisVariant; meter?: UsageMeter;
 }) {
   const { message, apiKey, model, signal } = options;
   // Katalog pobieramy dopiero po ręcznym uruchomieniu analizy, bez generacji tekstu.
@@ -62,6 +63,7 @@ export async function analyzeMessage(options: {
     abortSignal: signal,
     maxRetries: 0,
   });
+  options.meter?.add(model, result.usage);
   if (signal.aborted) throw new AnalysisFailure("interrupted", "Analiza została przerwana. Nie utworzono wyniku.", 408);
   if (result.finishReason === "content-filter") throw new AnalysisFailure("refused", "Model odmówił analizy tej wiadomości.");
   if (result.finishReason !== "stop") throw new AnalysisFailure("incomplete", "Odpowiedź modelu jest niepełna lub została przerwana. Spróbuj ponownie.");

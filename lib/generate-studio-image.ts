@@ -5,9 +5,10 @@ import { APICallError, generateImage, tool } from "ai";
 import { MAX_IMAGE_BYTES, imageMediaType } from "./image-files";
 import { modelFromBody } from "./response-model";
 import { prepareStudioNovaImage, studioNovaImagePrompt } from "./studio-nova-image";
+import type { UsageMeter } from "./usage";
 import { imagePromptSchema, imageToolResultSchema, type ImageToolResult } from "./image-tool-result";
 
-async function generateStudioImage(prompt: string, apiKey: string, abortSignal?: AbortSignal): Promise<ImageToolResult> {
+async function generateStudioImage(prompt: string, apiKey: string, abortSignal?: AbortSignal, meter?: UsageMeter): Promise<ImageToolResult> {
   let actualModel: string | null = null;
   const signal = AbortSignal.any([...(abortSignal ? [abortSignal] : []), AbortSignal.timeout(AGENT_TOOL_TIMEOUT_MS)]);
   try {
@@ -23,6 +24,7 @@ async function generateStudioImage(prompt: string, apiKey: string, abortSignal?:
       prompt: studioNovaImagePrompt(prompt), aspectRatio: "1:1",
       n: 1, maxRetries: 0, abortSignal: signal,
     });
+    meter?.add(imageModelId(), result.usage);
     const bytes = result.image.uint8Array;
     if (!imageMediaType(bytes)) return { ok: false, error: "Model nie zwrócił poprawnego obrazu. Spróbuj ponownie." };
     if (bytes.length > MAX_IMAGE_BYTES * 4) return { ok: false, error: "Obraz jest zbyt duży do przetworzenia. Spróbuj ponownie." };
@@ -39,12 +41,12 @@ async function generateStudioImage(prompt: string, apiKey: string, abortSignal?:
   }
 }
 
-export function imageGenerationTool(apiKey: string) {
+export function imageGenerationTool(apiKey: string, meter?: UsageMeter) {
   return tool({
     description: "Generuje obraz na wyraźną prośbę użytkownika. Przekaż opis sceny do 500 znaków. Serwer dodaje styl Studio Nova: banan, jaskrawe kolory pozostałych elementów i plik PNG 800 × 800. Obraz zostanie pokazany w przeglądarce; nie zwracaj base64 ani fikcyjnego linku w odpowiedzi. Nie wywołuj ponownie po sukcesie, chyba że użytkownik poprosi o kolejny obraz.",
     inputSchema: imagePromptSchema,
     outputSchema: imageToolResultSchema,
-    execute: async ({ prompt }, { abortSignal }) => generateStudioImage(prompt, apiKey, abortSignal),
+    execute: async ({ prompt }, { abortSignal }) => generateStudioImage(prompt, apiKey, abortSignal, meter),
     toModelOutput: ({ output }) => ({
       type: "text" as const,
       value: output.ok ? "obraz wygenerowany" : output.error,

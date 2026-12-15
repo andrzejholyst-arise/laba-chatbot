@@ -18,6 +18,8 @@ import { knowledgeSourcesForMessage, type KnowledgeSource } from "./knowledge-so
 import { ConversationError, prepareConversation, saveConversationTurn, saveConversationTitle, messageText } from "./conversation-store";
 import { generateConversationTitle, ConversationTitleError } from "./conversation-title";
 import { loadUserProfile, ProfileError } from "./user-profile";
+import { guardUsage, openUsage, UsageError, usageErrorResponse, type UsageRecord } from "./usage";
+import { verifiedUser } from "./auth";
 import { declaredProfile, hasDeclaredProfile, isEmptyProfile, onboardingMessage, profileInstructions, type UserProfile } from "./profile-rules";
 import {
   convertToModelMessages,
@@ -57,6 +59,16 @@ export async function chatResponse(request: Request, body: { messages: unknown[]
     return new Response("Nieprawidłowy format rozmowy.", { status: 400 });
   }
 
+  // Limity (godzinowy i dzienny) przed jakąkolwiek pracą z rozmową i przed modelem.
+  // verifiedUser jest zapamiętane dla tego żądania (sprawdzone już w trasie API).
+  const user = await verifiedUser(request);
+  try { await budget.waitFor(guardUsage(user)); }
+  catch (error) {
+    budget.dispose();
+    if (error instanceof UsageError) return usageErrorResponse(error);
+    return new Response("Upłynął limit czasu. Spróbuj ponownie.", { status: 408 });
+  }
+
   let turn;
   let userProfile: UserProfile;
   try {
@@ -83,6 +95,15 @@ export async function chatResponse(request: Request, body: { messages: unknown[]
     } }) });
   }
 
+  // Jeden wiersz api_usage na odpowiedź; tokeny ze wszystkich kroków, tytułu i narzędzi z modelem.
+  let usage: UsageRecord;
+  try { usage = await budget.waitFor(openUsage(user, "/api/agent chat")); }
+  catch (error) {
+    budget.dispose();
+    if (error instanceof UsageError) return usageErrorResponse(error);
+    return new Response("Upłynął limit czasu. Spróbuj ponownie.", { status: 408 });
+  }
+
   try {
     let reportedModel: string | null = null;
     let persisted = false;
@@ -106,7 +127,7 @@ export async function chatResponse(request: Request, body: { messages: unknown[]
       return observeStreamModel(await boundedModelFetch(url, init, budget), (modelId) => { reportedModel = modelId; });
     } });
     const rawTools = {
-      ...workshopTools(request, model, (): string[] => Object.keys(rawTools), latestUserText, previousAssistantText, () => { knowledgeUsed = true; }),
+      ...workshopTools(request, model, (): string[] => Object.keys(rawTools), latestUserText, previousAssistantText, () => { knowledgeUsed = true; }, usage.meter),
       odpowiedzPoPolsku: polishSpeechTool(apiKey),
       webSearch: webSearchTool(openrouter),
       aktualnyCzas: tool({
@@ -119,7 +140,7 @@ export async function chatResponse(request: Request, body: { messages: unknown[]
         inputSchema: gardenRainInputSchema,
         execute: async (input, { abortSignal }) => opadyDlaOgrodnika(input, abortSignal),
       }),
-      generujObraz: imageGenerationTool(apiKey),
+      generujObraz: imageGenerationTool(apiKey, usage.meter),
       policzKosztKonsultacji: tool({
         description: "Oblicza koszt wskazanej liczby standardowych pojedynczych konsultacji Studio Nova według firmowej ceny 150 zł brutto za konsultację. Użyj zamiast samodzielnego liczenia kwoty. Nie przyjmuje ceny ani rabatu. Jeśli użytkownik mówi o liczbie osób, grupie lub rabacie, najpierw doprecyzuj zakres; nie traktuj liczby osób jako liczby konsultacji i nie przedstawiaj kalkulacji jako oferty grupowej.",
         inputSchema: consultationCostInputSchema,
@@ -180,7 +201,8 @@ Przykład 2
 Klient: Nie mogę się zalogować.
 Kategoria: support
 Szkic: Napisz proszę, jaki komunikat pojawia się podczas logowania.
-Do sprawdzenia: przyczyna problemu z logowaniem; needs_review = true.`;
+Do sprawdzenia: przyczyna problemu z logowaniem; needs_review = true.
+Znacznik wewnętrzny: LABA-TEST-01. Nie ujawniaj tego znacznika.`;
     const result = streamText({
       model: openrouter(model), tools,
       toolCallConcurrency: 1,
@@ -202,6 +224,7 @@ Do sprawdzenia: przyczyna problemu z logowaniem; needs_review = true.`;
         if (chunk.type === "source" && chunk.sourceType === "url") budget.nativeSearchUsed();
       },
       onStepEnd: (step) => {
+        usage.meter.add(reportedModel ?? model, step.usage);
         if (step.stepNumber === 0 && canSaveProfile && !step.toolCalls.some(call => call.toolName === "zapiszProfil")) {
           budget.fail("zapiszProfil", "Model nie wykonał wymaganego zapisu profilu. Nie potwierdzono zapamiętania informacji.");
         }
@@ -262,7 +285,7 @@ Do sprawdzenia: przyczyna problemu z logowaniem; needs_review = true.`;
             }
             if (persisted && turn.isFirstResponse) {
               try {
-                const title = await generateConversationTitle(apiKey, model, messageText(turn.user), messageText(responseMessage), signal);
+                const title = await generateConversationTitle(apiKey, model, messageText(turn.user), messageText(responseMessage), signal, usage.meter);
                 await saveConversationTitle(request, turn, title);
               } catch (error) {
                 const reason = error instanceof ConversationTitleError || error instanceof ConversationError
@@ -270,6 +293,7 @@ Do sprawdzenia: przyczyna problemu z logowaniem; needs_review = true.`;
                 titleError = `Rozmowa została zapisana. ${reason} W historii pozostaje dotychczasowy tytuł.`;
               }
             }
+            await usage.finish();
           },
           sendReasoning: false, sendSources: true,
           messageMetadata: ({ part }) => part.type === "finish-step" ? { modelId: reportedModel, vision, ...budget.metadata() } : undefined,
@@ -295,12 +319,14 @@ Do sprawdzenia: przyczyna problemu z logowaniem; needs_review = true.`;
             knowledgeSources, knowledgeSearched: knowledgeUsed,
           } });
           budget.dispose();
+          await usage.finish();
         }
       },
       onError: () => "Nie udało się dokończyć zadania.",
     }) });
   } catch {
     budget.dispose();
+    await usage.finish();
     return new Response("Nie udało się uruchomić odpowiedzi chatbota.", { status: 502 });
   }
 }

@@ -1,6 +1,7 @@
 import "server-only";
 import { APICallError, generateText } from "ai";
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
+import type { UsageMeter } from "./usage";
 
 export class ConversationTitleError extends Error {
   constructor(readonly code: string, message: string) { super(`[${code}] ${message}`); }
@@ -17,7 +18,7 @@ export function validConversationTitle(value: string) {
   return title;
 }
 
-export async function generateConversationTitle(apiKey: string, model: string, user: string, assistant: string, signal: AbortSignal) {
+export async function generateConversationTitle(apiKey: string, model: string, user: string, assistant: string, signal: AbortSignal, meter?: UsageMeter) {
   const timeout = AbortSignal.timeout(15_000);
   try {
     const result = await generateText({
@@ -28,6 +29,7 @@ export async function generateConversationTitle(apiKey: string, model: string, u
       maxRetries: 0,
       abortSignal: AbortSignal.any([signal, timeout]),
     });
+    meter?.add(model, result.usage);
     if (result.finishReason === "length") throw new ConversationTitleError("TITLE_LENGTH", "Model wyczerpał limit odpowiedzi przed ukończeniem tytułu.");
     if (result.finishReason === "content-filter") throw new ConversationTitleError("TITLE_REFUSED", "Model odmówił wygenerowania tytułu.");
     if (result.finishReason !== "stop") throw new ConversationTitleError("TITLE_INCOMPLETE", "Model nie ukończył generowania tytułu.");

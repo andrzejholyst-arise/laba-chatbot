@@ -5,6 +5,7 @@ import { getAgentStepLimit } from "./agent-config";
 import { type Mission, type MissionResponse, type MissionSource } from "./missions";
 import { webSearchTool } from "./model";
 import { boundedModelFetch, type TaskBudget } from "./task-budget";
+import type { UsageMeter } from "./usage";
 
 export class MissionFailure extends Error {
   constructor(public code: string, message: string, public status = 502) { super(message); }
@@ -24,8 +25,10 @@ function realSources(steps: { sources: readonly { sourceType: string; url?: stri
   return [...found.values()].slice(0, 12);
 }
 
-export async function runMission(options: { mission: Mission; values: Record<string, string>; apiKey: string; model: string; budget: TaskBudget }): Promise<MissionResponse> {
+export async function runMission(options: { mission: Mission; values: Record<string, string>; apiKey: string; model: string; budget: TaskBudget; meter?: UsageMeter }): Promise<MissionResponse> {
   const { mission, values, budget } = options;
+  // Tokeny każdego zakończonego wywołania (AI SDK: usage, suma kroków) trafiają do licznika od razu.
+  const counted = <T extends { usage: { inputTokens?: number; outputTokens?: number } }>(result: T) => { options.meter?.add(options.model, result.usage); return result; };
   const openrouter = createOpenRouter({ apiKey: options.apiKey, fetch: (url, init) => boundedModelFetch(url, init, budget) });
   // Krok 1: wyszukiwanie. Zadania badawcze idą równolegle; liczba kroków każdego jak w czacie.
   const executedAt = new Date().toISOString();
@@ -36,7 +39,7 @@ export async function runMission(options: { mission: Mission; values: Record<str
     instructions,
     messages: [{ role: "user", content: "Zacznij od wyszukiwania." }],
     abortSignal: budget.signal, maxRetries: 0,
-  })));
+  }).then(counted)));
   let sources = realSources(researches.flatMap(research => research.steps));
   if (!sources.length) return { mission: mission.id, executedAt, noResults: true, sections: [], sources: [] };
   let notes = researches.map(research => research.text.trim()).filter(Boolean).join("\n\n---\n\n");
@@ -49,7 +52,7 @@ export async function runMission(options: { mission: Mission; values: Record<str
       instructions: mission.followUp.extract(values),
       messages: [{ role: "user", content: `Notatki (dane):\n<<<\n${notes.slice(0, 30_000)}\n>>>` }],
       abortSignal: budget.signal, maxRetries: 0,
-    });
+    }).then(counted);
     const tasks = picked.finishReason === "stop" ? mission.followUp.tasks(values, picked.output) : [];
     const details = await Promise.all(tasks.map(instructions => generateText({
       model: openrouter(options.model, { reasoning: { effort: "low" } }),
@@ -58,7 +61,7 @@ export async function runMission(options: { mission: Mission; values: Record<str
       instructions,
       messages: [{ role: "user", content: "Zacznij od wyszukiwania." }],
       abortSignal: budget.signal, maxRetries: 0,
-    })));
+    }).then(counted)));
     sources = realSources([...researches, ...details].flatMap(research => research.steps));
     notes += `\n\n=== Szczegóły poszczególnych pozycji ===\n\n${details.map(detail => detail.text.trim()).filter(Boolean).join("\n\n---\n\n")}`;
   }
@@ -72,7 +75,7 @@ export async function runMission(options: { mission: Mission; values: Record<str
       instructions: mission.report(values),
       messages: [{ role: "user", content: `Dane wejściowe misji (dane):\n${JSON.stringify(values)}\n\nŹródła (numerowane):\n${sources.map((source, index) => `[${index + 1}] ${source.title} — ${source.url}`).join("\n")}\n\nNotatki z wyszukiwania (dane):\n<<<\n${notes.slice(0, 40_000)}\n>>>` }],
       abortSignal: budget.signal, maxRetries: 0,
-    });
+    }).then(counted);
     if (written.finishReason !== "stop") continue;
     const sections = expected.check(written.output as Record<string, unknown>, { sources, notes });
     if (sections) return { mission: mission.id, executedAt, noResults: false, sections, sources };

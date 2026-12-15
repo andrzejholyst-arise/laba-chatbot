@@ -4,6 +4,7 @@ import { requirePageUser } from "../lib/auth";
 import Chat from "./chat";
 import { accountDisplay } from "../lib/account-display";
 import { loadDemoCases } from "../lib/demo-cases";
+import { isAdmin } from "../lib/usage";
 
 type ChatSearchParams = Promise<{ [key: string]: string | string[] | undefined }>;
 
@@ -18,7 +19,7 @@ async function ProtectedChat({ searchParams }: { searchParams: ChatSearchParams 
   // Brak materiałów nie powinien blokować zwykłego czatu.
   const demoCases = await loadDemoCases().catch(() => []);
   return <Chat key={`${user.id}:${startNew ? "new" : selected ?? "latest"}`} demoCases={demoCases}
-    userEmail={user.email ?? ""} displayName={account.name} avatarUrl={account.avatarUrl} initialConversationId={selected} startNew={startNew} />;
+    userEmail={user.email ?? ""} displayName={account.name} avatarUrl={account.avatarUrl} initialConversationId={selected} startNew={startNew} isAdmin={isAdmin(user)} />;
 }
 
 export default function Home({ searchParams }: { searchParams: ChatSearchParams }) {
