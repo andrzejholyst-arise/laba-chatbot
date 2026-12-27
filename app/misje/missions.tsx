@@ -58,10 +58,10 @@ export default function Missions({ missions }: { missions: PublicMission[] }) {
       setCopied(true);
     } catch { setError("Nie udało się skopiować. Zaznacz wynik i skopiuj go ręcznie."); }
   }
-  return <main className={styles.page}>
-    <header className={styles.header}><div><p>STUDIO NOVA</p><h1>Misje</h1></div><ThemeToggle /></header>
-    <nav className={styles.navigation}><Link href="/" prefetch={false}>Wróć do czatu</Link><Link href="/history" prefetch={false}>Historia</Link></nav>
-    <p>Misja to zadanie, które agent wykonuje od danych wejściowych do gotowego raportu na ekranie. Niczego nie zapisuje i niczego nie wysyła.</p>
+  return <main className={`app-page ${styles.page}`}>
+    <header className="app-header"><div><p className="page-eyebrow">Plan Tygodnia</p><h1>Misje</h1></div><ThemeToggle variant="plain" /></header>
+    <nav className="app-nav"><Link href="/" prefetch={false}>Wróć do czatu</Link><Link href="/history" prefetch={false}>Historia</Link></nav>
+    <p className="app-lead">Misja to zadanie, które agent wykonuje od danych wejściowych do gotowego raportu na ekranie. Niczego nie zapisuje i niczego nie wysyła.</p>
     <ul className={styles.list} aria-label="Dostępne misje">{missions.map(item => <li key={item.id}>
       <button type="button" aria-pressed={item.id === selectedId} disabled={busy} onClick={() => { setSelectedId(item.id); setResult(null); setError(""); }}>
         <strong>{item.name}</strong><span>{item.description}</span>
@@ -81,13 +81,13 @@ export default function Missions({ missions }: { missions: PublicMission[] }) {
         <small>{field.hint ? `${field.hint} ` : ""}{(values[field.name] ?? "").length} / {field.maxLength} znaków</small>
       </div>)}
       <button type="submit" disabled={busy || !mission}>Uruchom misję</button>
-      {busy && <p role="status">Agent pracuje… (to może potrwać nawet do {Math.ceil((mission?.timeLimitSeconds ?? 60) / 60)} min)</p>}
-      {error && <p className={styles.error} role="alert">{error}</p>}
+      {busy && <p className="app-status" role="status">Agent pracuje… (to może potrwać nawet do {Math.ceil((mission?.timeLimitSeconds ?? 60) / 60)} min)</p>}
+      {error && <p className="app-error" role="alert">{error}</p>}
     </form>}
     {mission?.saveRuns && <section className={styles.runs} aria-labelledby="runs-heading">
       <h2 id="runs-heading">Ostatnie wykonania</h2>
-      {runsError && <p className={styles.error} role="alert">{runsError}</p>}
-      {!runsError && !runs.length && <p className={styles.nodata}>Brak zapisanych wykonań.</p>}
+      {runsError && <p className="app-error" role="alert">{runsError}</p>}
+      {!runsError && !runs.length && <p className="app-empty"><strong>Brak zapisanych wykonań.</strong>Uruchom misję powyżej — wynik pojawi się tutaj.</p>}
       <ul>{runs.map(run => <li key={run.id}><button type="button" aria-pressed={openedRun === run.id} disabled={busy} onClick={() => { setResult(run.result); setOpenedRun(run.id); setError(""); setCopied(false); }}>
         <time dateTime={run.createdAt}>{executedFormat.format(new Date(run.createdAt))}</time>
         <span>{mission.fields.map(field => run.input[field.name]).filter(Boolean).join(" · ")}</span>
@@ -106,8 +106,8 @@ export default function Missions({ missions }: { missions: PublicMission[] }) {
         </section>)}
         <section><h2>Źródła</h2><ul className={styles.sources}>{result.sources.map((source, index) => <li key={source.url}>[{index + 1}] <a href={source.url} target="_blank" rel="noopener noreferrer">{source.title}</a></li>)}</ul></section>
       </>}
-      {!result.noResults && !result.needsInput && <p><button type="button" className={styles.copy} onClick={() => void copyText(result)}>Kopiuj jako tekst</button>{copied && <span role="status"> Skopiowano.</span>}</p>}
-      {result.saved === false && result.saveError && <p className={styles.error} role="alert">{result.saveError}</p>}
+      {!result.noResults && !result.needsInput && <p><button type="button" className="btn-secondary" onClick={() => void copyText(result)}>Kopiuj jako tekst</button>{copied && <span role="status"> Skopiowano.</span>}</p>}
+      {result.saved === false && result.saveError && <p className="app-error" role="alert">{result.saveError}</p>}
       {result.saved && <p className={styles.executed}>Wynik zapisano w historii wykonań.</p>}
       {openedRun && <p className={styles.executed}>To zapisany wynik z historii.</p>}
       <p className={styles.executed}>Wykonano: <time dateTime={result.executedAt}>{executedFormat.format(new Date(result.executedAt))}</time></p>

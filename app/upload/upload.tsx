@@ -69,18 +69,18 @@ export default function Upload() {
     } catch (error) { setError(`Usuwanie: ${error instanceof Error ? error.message : "Nie udało się połączyć. Odśwież listę przed kolejną próbą."}`); }
     finally { pending.current = false; setBusy(false); }
   }
-  return <main className={styles.page}>
-    <header className={styles.header}><div><p>STUDIO NOVA</p><h1>Baza wiedzy</h1></div><ThemeToggle /></header>
-    <nav className={styles.navigation}><Link href="/" prefetch={false}>Wróć do czatu</Link><Link href="/history" prefetch={false}>Historia</Link><Link href="/profile" prefetch={false}>Profil</Link></nav>
-    <p>Dodaj cennik, FAQ lub zasady Studio Nova. Oddziel akapity pustą linią.</p>
+  return <main className={`app-page ${styles.page}`}>
+    <header className="app-header"><div><p className="page-eyebrow">Plan Tygodnia</p><h1>Baza wiedzy</h1></div><ThemeToggle variant="plain" /></header>
+    <nav className="app-nav"><Link href="/" prefetch={false}>Wróć do czatu</Link><Link href="/history" prefetch={false}>Historia</Link><Link href="/profile" prefetch={false}>Profil</Link></nav>
+    <p className="app-lead">Dodaj cennik, FAQ lub zasady firmy, z których ma korzystać asystent. Oddziel akapity pustą linią.</p>
     <form noValidate aria-busy={busy} onSubmit={event => { event.preventDefault(); void submit(); }}>
       <label htmlFor="document-title">Tytuł</label>
       <input id="document-title" value={title} maxLength={200} required disabled={busy} aria-invalid={!!titleError} aria-describedby={titleError ? "title-error" : undefined} onBlur={() => { if (!title.trim()) setAttempted(true); }} onChange={event => { setTitle(event.target.value); setSuccess(""); }} />
-      {titleError && <p id="title-error" className={styles.error} role="alert">{titleError}</p>}
+      {titleError && <p id="title-error" className="app-error" role="alert">{titleError}</p>}
       <label htmlFor="document-content">Treść</label>
       <textarea id="document-content" rows={18} value={content} maxLength={DOCUMENT_CONTENT_LIMIT} required disabled={busy} aria-invalid={!!contentError} aria-describedby={`content-count${contentError ? " content-error" : ""}`} onBlur={() => { if (!content.trim()) setAttempted(true); }} onChange={event => { setContent(event.target.value); setSuccess(""); }} />
       <small id="content-count">{content.length.toLocaleString("pl-PL")} / 20 000 znaków</small>
-      {contentError && <p id="content-error" className={styles.error} role="alert">{contentError}</p>}
+      {contentError && <p id="content-error" className="app-error" role="alert">{contentError}</p>}
       <label htmlFor="document-chunking">Sposób dzielenia</label>
       <select id="document-chunking" value={chunkingMode} disabled={busy} onChange={event => setChunkingMode(event.target.value as ChunkingMode)}>
         <option value="paragraphs">akapity</option>
@@ -89,18 +89,18 @@ export default function Upload() {
       <button type="submit" disabled={busy || loading || !listReady}>{stage ? importStages[stage] : "Dodaj do bazy wiedzy"}</button>
       {stage && <ol className={styles.progress} aria-label="Etapy importu">{(Object.keys(importStages) as ImportStage[]).map(value => <li key={value} aria-current={value === stage ? "step" : undefined}>{importStages[value]}</li>)}</ol>}
       {stage && <p role="status">{importStages[stage]}</p>}
-      {error && <p className={styles.error} role="alert">{error}</p>}
+      {error && <p className="app-error" role="alert">{error}</p>}
       {success && <p className={styles.success} role="status">{success}</p>}
     </form>
     <section className={styles.documents} aria-labelledby="documents-heading" aria-busy={loading}>
-      <div className={styles.header}><h2 id="documents-heading">Dokumenty w bazie</h2><button disabled={busy || loading} onClick={() => void load()}>Odśwież listę</button></div>
+      <div className={styles.listHeader}><h2 id="documents-heading">Dokumenty w bazie</h2><button className="btn-secondary" disabled={busy || loading} onClick={() => void load()}>Odśwież listę</button></div>
       <p>Tytuł jest nazwą źródła. Data dodania określa jego wersję.</p>
-      {loading && <p role="status">Wczytuję dokumenty…</p>}
-      {listError && <p role="alert" className={styles.error}>{listError}</p>}
-      {listReady && !loading && !documents.length && <p>Dodaj pierwszy dokument, aby Studio Nova mogło korzystać z Twojej wiedzy.</p>}
+      {loading && <p className="app-status" role="status">Wczytuję dokumenty…</p>}
+      {listError && <p role="alert" className="app-error">{listError}</p>}
+      {listReady && !loading && !documents.length && <p className="app-empty"><strong>Baza wiedzy jest pusta.</strong>Dodaj pierwszy dokument w formularzu powyżej, a asystent zacznie korzystać z Twojej wiedzy.</p>}
       <ul className={styles.list} aria-label="Dokumenty w bazie">{documents.map(doc => <li key={doc.id}>
         <div><strong>{doc.title}</strong><p>Wersja: <time dateTime={doc.createdAt}>{dates.format(new Date(doc.createdAt))}</time> · Liczba fragmentów: {doc.chunkCount}</p></div>
-        <button type="button" disabled={busy || loading} aria-label={`Usuń dokument: ${doc.title}`} onClick={() => void remove(doc)}>Usuń</button>
+        <button className="btn-danger" type="button" disabled={busy || loading} aria-label={`Usuń dokument: ${doc.title}`} onClick={() => void remove(doc)}>Usuń</button>
       </li>)}</ul>
     </section>
   </main>;

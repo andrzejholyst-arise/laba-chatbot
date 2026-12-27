@@ -29,6 +29,7 @@
     "briefing:prod": "node scripts/briefing-test.mjs prod",
     "test:webhook": "node --test tests/webhook.test.mjs",
     "test:usage": "node --test tests/usage.test.mjs",
+    "test:plan": "node --test tests/plan.test.mjs",
     "test:briefing": "node --test tests/briefing.test.mjs",
     "test:dashboard": "node --test tests/dashboard.test.mjs tests/dashboard-comparison.test.mjs"
   },
@@ -41,6 +42,8 @@
     "next": "16.4.6",
     "react": "19.3.0",
     "react-dom": "19.3.0",
+    "react-is": "19.3.0",
+    "recharts": "3.11.3",
     "server-only": "^0.0.1",
     "sharp": "0.35.5",
     "zod": "4.6.7"

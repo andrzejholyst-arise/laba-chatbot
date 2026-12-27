@@ -11,9 +11,9 @@ if (!secret) { console.error("W .env.local brakuje zmiennej CRON_SECRET."); proc
 let base = "http://localhost:3000";
 if (production) {
   const appUrl = process.env.APP_URL?.trim();
-  if (!appUrl) { console.error("W .env.local brakuje zmiennej APP_URL. Dopisz linię APP_URL=https://adres-twojej-aplikacji.vercel.app"); process.exit(1); }
+  if (!appUrl) { console.error("W .env.local brakuje zmiennej APP_URL. Dopisz linię APP_URL=https://agent.holyst.pl"); process.exit(1); }
   let url;
-  try { url = new URL(appUrl); } catch { console.error("APP_URL nie jest poprawnym adresem. Wpisz go w całości, np. https://adres-twojej-aplikacji.vercel.app"); process.exit(1); }
+  try { url = new URL(appUrl); } catch { console.error("APP_URL nie jest poprawnym adresem. Wpisz go w całości, np. https://agent.holyst.pl"); process.exit(1); }
   // Sekret idzie w nagłówku, więc poza localhostem wymagamy https.
   if (url.protocol !== "https:" && url.hostname !== "localhost") { console.error("APP_URL musi zaczynać się od https://, żeby sekret nie szedł otwartym tekstem."); process.exit(1); }
   base = url.origin;

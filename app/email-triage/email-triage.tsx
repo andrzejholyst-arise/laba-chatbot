@@ -32,17 +32,17 @@ export default function EmailTriage() {
     try { await navigator.clipboard.writeText(draft); setCopied(index); }
     catch { setError("Nie udało się skopiować. Zaznacz szkic i skopiuj go ręcznie."); }
   }
-  return <main className={styles.page}>
-    <header className={styles.header}><div><p>STUDIO NOVA</p><h1>Triage maili</h1></div><ThemeToggle /></header>
-    <nav className={styles.navigation}><Link href="/" prefetch={false}>Wróć do czatu</Link><Link href="/history" prefetch={false}>Historia</Link></nav>
-    <p>Wklej maile oddzielone linią z samymi trzema myślnikami (<code>---</code>). Najwyżej {MAX_EMAILS} naraz. Agent niczego nie wysyła — szkice kopiujesz i wysyłasz sam.</p>
+  return <main className={`app-page ${styles.page}`}>
+    <header className="app-header"><div><p className="page-eyebrow">Plan Tygodnia</p><h1>Triage maili</h1></div><ThemeToggle variant="plain" /></header>
+    <nav className="app-nav"><Link href="/" prefetch={false}>Wróć do czatu</Link><Link href="/history" prefetch={false}>Historia</Link></nav>
+    <p className="app-lead">Wklej maile oddzielone linią z samymi trzema myślnikami (<code>---</code>). Najwyżej {MAX_EMAILS} naraz. Agent niczego nie wysyła — szkice kopiujesz i wysyłasz sam.</p>
     <form noValidate aria-busy={busy} onSubmit={event => { event.preventDefault(); void sort(); }}>
       <label htmlFor="emails">Maile</label>
       <textarea id="emails" rows={16} value={text} maxLength={MAX_TRIAGE_TEXT} disabled={busy} onChange={event => setText(event.target.value)} />
       <small>Wykryte maile: {count}{count > MAX_EMAILS ? ` — za dużo, najwyżej ${MAX_EMAILS}` : ""}</small>
       <button type="submit" disabled={busy || count === 0 || count > MAX_EMAILS}>Posortuj</button>
-      {busy && <p role="status">Agent sortuje…</p>}
-      {error && <p className={styles.error} role="alert">{error}</p>}
+      {busy && <p className="app-status" role="status">Sortuję maile…</p>}
+      {error && <p className="app-error" role="alert">{error}</p>}
     </form>
     {items.length > 0 && <p className={styles.summary} role="status">Wysoki: <strong>{counts.wysoki}</strong> · Średni: <strong>{counts["średni"]}</strong> · Niski: <strong>{counts.niski}</strong>{counts.bledy > 0 && <> · Błędy: <strong>{counts.bledy}</strong></>}</p>}
     <ol className={styles.cards} aria-label="Wyniki">{items.map(item => <li key={item.index} className={styles.card}>
@@ -53,11 +53,11 @@ export default function EmailTriage() {
         <p>{item.result.uzasadnienie}</p>
         <pre className={styles.draft}>{item.result.szkic.split(/(\[DO UZUPEŁNIENIA: [^\]]+\])/).map((part, i) => part.startsWith("[DO UZUPEŁNIENIA:") ? <mark key={i} className={styles.missing}>{part}</mark> : part)}</pre>
         {item.result.zrodla.map(title => <p key={title} className={styles.source}>📎 Źródło: {title}</p>)}
-        <button type="button" onClick={() => void copy(item.index, item.result.szkic)}>Kopiuj szkic</button>
+        <button type="button" className="btn-secondary" onClick={() => void copy(item.index, item.result.szkic)}>Kopiuj szkic</button>
         {copied === item.index && <span role="status"> Skopiowano.</span>}
       </> : <>
         <h2>Mail {item.index + 1}</h2>
-        <p className={styles.error} role="alert">{item.error.message}</p>
+        <p className="app-error" role="alert">{item.error.message}</p>
       </>}
     </li>)}</ol>
   </main>;

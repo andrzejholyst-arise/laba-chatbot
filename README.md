@@ -113,6 +113,11 @@ komenda budowania: `npm run build`, katalog wyjściowy: domyślny.
 W ustawieniach Environment Variables dodaj prywatnie wartości z `.env.example`,
 w tym oba publiczne ustawienia Supabase Auth i oba serwerowe ustawienia bazy.
 Ustaw również adres wdrożenia oraz `/auth/callback` w konfiguracji Auth Supabase.
+Własna domena (https://agent.holyst.pl): dodaj ją w Vercel → Settings → Domains,
+ustaw `NEXT_PUBLIC_SITE_URL=https://agent.holyst.pl` i wykonaj nowe wdrożenie.
+W Supabase → Authentication → URL Configuration ustaw Site URL na
+`https://agent.holyst.pl` i dodaj do Redirect URLs `https://agent.holyst.pl/auth/callback`.
+Kod logowania nie zawiera adresu domeny; bierze go z bieżącego żądania.
 Zmiana zmiennych wymaga nowego wdrożenia.
 Po wdrożeniu sprawdź w oknie prywatnym rejestrację, logowanie, odświeżenie i wylogowanie.
 `POST /api/agent` bez sesji musi zwrócić 401, bez wywołania modelu.

@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { requirePageUser } from "../../lib/auth";
 import History from "./history";
 
-export const metadata: Metadata = { title: "Historia rozmów — Studio Nova" };
+export const metadata: Metadata = { title: "Historia rozmów" };
 
 async function ProtectedHistory() {
   await connection();
@@ -13,5 +13,5 @@ async function ProtectedHistory() {
 }
 
 export default function HistoryPage() {
-  return <Suspense fallback={<p role="status">Sprawdzam dostęp…</p>}><ProtectedHistory /></Suspense>;
+  return <Suspense fallback={<p className="page-loading" role="status">Wczytuję…</p>}><ProtectedHistory /></Suspense>;
 }

@@ -1,14 +1,13 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { requirePageUser } from "../../../lib/auth";
 import { czasPL } from "../../../lib/briefing-format";
 import { securityPanelFor } from "../../../lib/security-panel";
-import ThemeToggle from "../../theme-toggle";
-import styles from "./security.module.css";
+import AdminNav, { AdminDenied } from "../admin-nav";
+import styles from "../admin.module.css";
 
-export const metadata: Metadata = { title: "Bezpieczeństwo — Studio Nova" };
+export const metadata: Metadata = { title: "Panel — bezpieczeństwo" };
 
 const tokens = (value: number) => value.toLocaleString("pl-PL");
 const godzina = new Intl.DateTimeFormat("pl-PL", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Warsaw" });
@@ -23,18 +22,11 @@ async function ProtectedSecurity() {
   const user = await requirePageUser();
   // Uprawnienie sprawdza securityPanelFor na serwerze, zanim cokolwiek odczyta kluczem secret.
   const panel = await securityPanelFor(user);
-  if (panel.status !== "ok") {
-    return <main className={styles.page}>
-      <h1>Brak dostępu</h1>
-      <p>Ta strona jest dostępna tylko dla administratorów.</p>
-      <Link href="/" prefetch={false}>Wróć do czatu</Link>
-    </main>;
-  }
+  if (panel.status !== "ok") return <AdminDenied />;
   const { events, overview, error } = panel;
 
   return <main className={styles.page}>
-    <header className={styles.header}><div><p>STUDIO NOVA</p><h1>Bezpieczeństwo</h1></div><ThemeToggle /></header>
-    <nav className={styles.navigation}><Link href="/" prefetch={false}>Wróć do czatu</Link><Link href="/briefings" prefetch={false}>Briefingi</Link></nav>
+    <AdminNav current="/admin/security" title="Bezpieczeństwo" />
     {error && <p className={styles.error} role="alert">{error}</p>}
     {overview && <p className={styles.dayInfo}>
       Bieżący dzień liczony od <strong>{czasPL(overview.startUtc)}</strong> (północ czasu polskiego).
@@ -83,5 +75,5 @@ async function ProtectedSecurity() {
 }
 
 export default function SecurityPage() {
-  return <Suspense fallback={<p role="status">Sprawdzam dostęp…</p>}><ProtectedSecurity /></Suspense>;
+  return <Suspense fallback={<p className="page-loading" role="status">Wczytuję…</p>}><ProtectedSecurity /></Suspense>;
 }

@@ -1,0 +1,96 @@
+/* Panel administratora: wygląd Planu Tygodnia (granat, żółty akcent, dużo miejsca).
+   Kolory tylko ze zmiennych --pt-* w app/globals.css. */
+.page {
+  min-height: 100vh;
+  padding: 40px max(20px, calc((100% - 1160px) / 2)) 80px;
+  color: var(--pt-ink);
+  background: var(--pt-paper);
+  line-height: 1.55;
+}
+.page a { color: inherit; }
+.page h1, .page h2, .page p { margin: 0; }
+.page section { margin-top: 36px; }
+.page :focus-visible { outline: 3px solid var(--pt-yellow); outline-offset: 2px; }
+.visuallyHidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.top { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 20px 32px; padding-bottom: 24px; border-bottom: 1px solid var(--pt-line); }
+.logo { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; font-size: .9rem; color: var(--pt-ink-soft); margin-bottom: 8px !important; }
+.logoMark { width: 22px; height: 22px; flex-shrink: 0; background: url("/icon.svg") center / contain no-repeat; }
+.top h1 { font-size: clamp(1.8rem, 4vw, 2.6rem); font-weight: 850; letter-spacing: -.03em; line-height: 1.1; }
+.nav { display: flex; flex-wrap: wrap; gap: 6px; }
+.nav a { padding: 8px 14px; border-radius: 999px; text-decoration: none; font-weight: 700; font-size: .95rem; border: 1px solid transparent; transition: background-color .2s, border-color .2s; }
+.nav a:hover { border-color: var(--pt-line); }
+.nav a[aria-current="page"] { background: var(--pt-navy); color: var(--pt-on-navy); }
+:global([data-theme="dark"]) .nav a[aria-current="page"] { background: var(--pt-yellow); color: var(--pt-on-yellow); }
+@media (prefers-color-scheme: dark) { :global(html:not([data-theme="light"])) .nav a[aria-current="page"] { background: var(--pt-yellow); color: var(--pt-on-yellow); } }
+.nav .back { color: var(--pt-ink-soft); font-weight: 600; }
+
+.tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.tile { display: grid; gap: 8px; align-content: start; padding: 22px; border-radius: 18px; background: var(--pt-card); border: 1px solid var(--pt-line); border-top: 4px solid var(--pt-yellow); }
+.tile h2 { font-size: .95rem; font-weight: 700; color: var(--pt-ink-soft); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.value { font-size: clamp(1.8rem, 3.4vw, 2.5rem); font-weight: 850; letter-spacing: -.02em; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.source { font-size: .8rem; color: var(--pt-ink-soft); }
+.page > .source { margin-top: 24px !important; max-width: 90ch; }
+
+.charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.chart { margin: 0; padding: 20px 16px 12px; border-radius: 18px; background: var(--pt-card); border: 1px solid var(--pt-line); min-width: 0; }
+.chart figcaption { font-weight: 700; margin: 0 0 10px 8px; }
+
+.toolbar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px 20px; margin-bottom: 16px; }
+.toolbar label { display: grid; gap: 4px; font-size: .85rem; font-weight: 700; color: var(--pt-ink-soft); }
+.toolbar input, .toolbar select { min-width: 220px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--pt-line); background: var(--pt-card); color: var(--pt-ink); font: inherit; font-weight: 400; }
+.count { color: var(--pt-ink-soft); font-size: .9rem; margin-left: auto !important; }
+.notice { margin-bottom: 12px !important; padding: 10px 14px; border-radius: 12px; background: var(--pt-yellow-soft); }
+
+/* Tabele: na telefonie przewijają się w poziomie. */
+.scroll { overflow-x: auto; border: 1px solid var(--pt-line); border-radius: 16px; background: var(--pt-card); -webkit-overflow-scrolling: touch; }
+.table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+.table th, .table td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--pt-line); vertical-align: middle; }
+.table td { overflow-wrap: anywhere; }
+.table tbody tr:last-child td { border-bottom: 0; }
+.table th { font-weight: 700; font-size: .82rem; color: var(--pt-ink-soft); white-space: nowrap; background: var(--pt-paper); }
+.table tbody tr:hover { background: var(--pt-paper); }
+.number { text-align: right !important; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.muted { color: var(--pt-ink-soft); font-size: .9rem; }
+.error { margin-top: 20px !important; color: var(--pt-error); }
+.dayInfo { margin-top: 24px !important; padding: 14px 18px; border-radius: 14px; background: var(--pt-card); border: 1px solid var(--pt-line); }
+
+.badge { display: inline-block; margin-left: 6px; border-radius: 999px; padding: 1px 10px; font-size: .75rem; font-weight: 700; line-height: 1.6; white-space: nowrap; background: var(--pt-yellow-soft); color: var(--pt-ink); border: 1px solid var(--pt-line); }
+.badge[data-kind="brak dostępu"], .badge[data-kind="blokada konta"] { border-color: var(--pt-error); color: var(--pt-error); background: transparent; }
+.badge[data-kind="80% limitu dziennego"] { border-style: dashed; }
+.table td .badge:first-child { margin-left: 0; }
+.stateActive, .stateBlocked { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .8rem; font-weight: 700; white-space: nowrap; }
+.stateActive { background: var(--pt-yellow-soft); }
+.stateBlocked { color: var(--pt-error); border: 1px solid var(--pt-error); }
+.page button { border-radius: 10px; padding: 7px 14px; font: inherit; font-weight: 700; font-size: .85rem; cursor: pointer; white-space: nowrap; transition: transform .15s; }
+.page button:hover:not(:disabled) { transform: translateY(-1px); }
+.page button:disabled { opacity: .6; cursor: wait; }
+.danger { border: 1px solid var(--pt-error); background: transparent; color: var(--pt-error); }
+.secondary { border: 1px solid var(--pt-line); background: var(--pt-yellow); color: var(--pt-on-yellow); }
+
+@media (max-width: 900px) {
+  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .charts { grid-template-columns: 1fr; }
+}
+@media (max-width: 520px) {
+  .tiles { grid-template-columns: 1fr; }
+  .toolbar input, .toolbar select { min-width: 0; width: 100%; }
+  .toolbar label { flex: 1 1 100%; }
+  .count { margin-left: 0 !important; }
+}
+@media (prefers-reduced-motion: reduce) { .page * { transition: none !important; } }
+
+/* Przełącznik okresu i podział tokenów. */
+.periods { display: inline-flex; gap: 4px; margin-top: 24px; padding: 4px; border-radius: 999px; background: var(--pt-card); border: 1px solid var(--pt-line); }
+.periods a { padding: 6px 16px; border-radius: 999px; text-decoration: none; font-weight: 700; font-size: .9rem; }
+.periods a[aria-current="page"] { background: var(--pt-yellow); color: var(--pt-on-yellow); }
+.page > .periods + section, .page > .periods + .error { margin-top: 20px; }
+.split { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: .85rem; font-weight: 600; }
+.split span { display: inline-flex; align-items: center; gap: 6px; }
+.dotIn, .dotOut { width: 10px; height: 10px; border-radius: 3px; background: var(--pt-navy-chart); }
+.dotOut { background: var(--pt-yellow); }
+.warning { font-size: .85rem; font-weight: 600; color: var(--pt-error); }
+
+/* Piąta metryka: 5 osób z największym kosztem. */
+.top5 { display: grid; gap: 12px; }
+.top5 h2 { font-size: 1.15rem; font-weight: 800; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }

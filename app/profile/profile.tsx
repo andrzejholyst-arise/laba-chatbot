@@ -44,30 +44,30 @@ export default function Profile() {
     } catch (error) { setError(error instanceof Error ? error.message : "Nie udało się zmienić profilu."); }
     finally { pending.current = false; setBusy(false); }
   }
-  return <main className={styles.page}>
-    <header className={styles.header}><div><p>STUDIO NOVA</p><h1>Twój profil</h1></div><ThemeToggle /></header>
-    <nav className={styles.controls} aria-label="Nawigacja profilu"><Link href="/" prefetch={false}>Wróć do czatu</Link><Link href="/?new=1" prefetch={false}>Nowa rozmowa</Link><Link href="/history" prefetch={false}>Historia</Link></nav>
-    <p>Tu widzisz, co o Tobie pamiętam. Możesz poprawić lub usunąć każdą informację.</p>
-    {busy && <p role="status">{profile ? "Zapisuję zmiany…" : "Wczytuję profil…"}</p>}
-    {error && <p className={styles.error} role="alert">{error} <button disabled={busy} onClick={() => void load()}>Odśwież profil</button></p>}
+  return <main className={`app-page ${styles.page}`}>
+    <header className="app-header"><div><p className="page-eyebrow">Plan Tygodnia</p><h1>Twój profil</h1></div><ThemeToggle variant="plain" /></header>
+    <nav className="app-nav" aria-label="Nawigacja profilu"><Link href="/" prefetch={false}>Wróć do czatu</Link><Link href="/?new=1" prefetch={false}>Nowa rozmowa</Link><Link href="/history" prefetch={false}>Historia</Link></nav>
+    <p className="app-lead">Tu widzisz, co o Tobie pamiętam. Możesz poprawić lub usunąć każdą informację.</p>
+    {busy && <p className="app-status" role="status">{profile ? "Zapisuję zmiany…" : "Wczytuję profil…"}</p>}
+    {error && <p className="app-error" role="alert">{error} <button className="btn-secondary" disabled={busy} onClick={() => void load()}>Odśwież profil</button></p>}
     {notice && <p role="status">{notice}</p>}
     {profile && <section aria-label="Zapisany profil" aria-busy={busy}>
       <form className={styles.row} onSubmit={event => { event.preventDefault(); void change({ action: "set-name", value: name.trim() || null }, "Zapisano imię."); }}>
         <label htmlFor="profile-name">Imię</label>
         <input id="profile-name" value={name} maxLength={60} disabled={busy} autoComplete="given-name" placeholder="Jak mam się do Ciebie zwracać?" onChange={event => setName(event.target.value)} />
-        <div className={styles.controls}><button disabled={busy || name.trim() === (profile.name ?? "")} type="submit">Zapisz imię</button><button type="button" disabled={busy || !profile.name} onClick={() => void change({ action: "set-name", value: null }, "Usunięto imię.")}>Usuń imię</button></div>
+        <div className={styles.controls}><button disabled={busy || name.trim() === (profile.name ?? "")} type="submit">Zapisz imię</button><button className="btn-secondary" type="button" disabled={busy || !profile.name} onClick={() => void change({ action: "set-name", value: null }, "Usunięto imię.")}>Usuń imię</button></div>
       </form>
       <h2>Preferencje</h2>
-      {!Object.keys(profile.preferences).length && <p>Nie mam jeszcze zapisanych preferencji. Opowiedz mi w czacie, co lubisz i jak mam odpowiadać.</p>}
+      {!Object.keys(profile.preferences).length && <p className="app-empty"><strong>Nie mam jeszcze zapisanych preferencji.</strong>Opowiedz mi w czacie, co lubisz i jak mam odpowiadać, albo wpisz je poniżej.</p>}
       {[...new Set([...Object.keys(profile.preferences), "ulubiony_kolor", "preferowany_czas_kontaktu"])].map((key, index) => <form key={key} className={styles.row} onSubmit={event => { event.preventDefault(); void change({ action: "set-preference", key, value: (preferences[key] ?? "").trim() }, "Zapisano preferencję."); }}>
         <label htmlFor={`preference-${index}`}>{labels[key] ?? key}</label>
         {key === "preferowany_czas_kontaktu"
           ? <select id={`preference-${index}`} value={preferences[key] ?? ""} required disabled={busy} onChange={event => setPreferences(current => ({ ...current, [key]: event.target.value }))}><option value="">Wybierz czas kontaktu</option>{contactTimes.map(time => <option key={time} value={time}>{time}</option>)}</select>
           : <input id={`preference-${index}`} value={preferences[key] ?? ""} required maxLength={160} disabled={busy} onChange={event => setPreferences(current => ({ ...current, [key]: event.target.value }))} />}
         {key === "styl_odpowiedzi" && <small>Wpisz: krótko lub długo (polskie znaki są opcjonalne).</small>}
-        <div className={styles.controls}><button type="submit" disabled={busy || !(preferences[key] ?? "").trim() || (preferences[key] ?? "").trim() === profile.preferences[key]} aria-label={`Zapisz: ${labels[key] ?? key}`}>Zapisz</button><button type="button" disabled={busy || !profile.preferences[key]} aria-label={`Usuń: ${labels[key] ?? key}`} onClick={() => void change({ action: "remove-preference", key }, "Usunięto preferencję.")}>Usuń</button></div>
+        <div className={styles.controls}><button type="submit" disabled={busy || !(preferences[key] ?? "").trim() || (preferences[key] ?? "").trim() === profile.preferences[key]} aria-label={`Zapisz: ${labels[key] ?? key}`}>Zapisz</button><button className="btn-secondary" type="button" disabled={busy || !profile.preferences[key]} aria-label={`Usuń: ${labels[key] ?? key}`} onClick={() => void change({ action: "remove-preference", key }, "Usunięto preferencję.")}>Usuń</button></div>
       </form>)}
-      <div className={styles.clear}><button type="button" disabled={busy || (!profile.name && !Object.keys(profile.preferences).length)} onClick={() => void change({ action: "clear" }, "Wyczyszczono cały profil.")}>Wyczyść cały profil</button><p>Usuwa zapamiętane imię i preferencje. Rozmowy pozostają w historii.</p></div>
+      <div className={styles.clear}><button className="btn-danger" type="button" disabled={busy || (!profile.name && !Object.keys(profile.preferences).length)} onClick={() => void change({ action: "clear" }, "Wyczyszczono cały profil.")}>Wyczyść cały profil</button><p>Usuwa zapamiętane imię i preferencje. Rozmowy pozostają w historii.</p></div>
     </section>}
   </main>;
 }

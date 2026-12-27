@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { browserSupabase, SupabaseAuthConfigurationError } from "../../lib/supabase-browser";
@@ -8,7 +9,8 @@ import ThemeToggle from "../theme-toggle";
 import styles from "../chat.module.css";
 export default function LoginForm() {
   const query = useSearchParams();
-  const [signup, setSignup] = useState(false);
+  // Przycisk „Zacznij za darmo” na stronie powitalnej otwiera od razu zakładkę rejestracji.
+  const [signup, setSignup] = useState(query.get("konto") === "nowe");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -16,8 +18,8 @@ export default function LoginForm() {
   const [error, setError] = useState(callbackErrorMessage(query.get("error")));
   const [notice, setNotice] = useState("");
   return <main className={`${styles.chat} ${styles.login}`}><div className={styles.loginCard}>
-    <header className={styles.header}><h1>Studio Nova</h1><ThemeToggle /></header>
-    <p>Twoje miejsce na dobre pomysły.</p>
+    <header className={styles.header}><h1>Plan Tygodnia</h1><ThemeToggle /></header>
+    <p>Trzy najważniejsze sprawy na każdy dzień. <Link href="/" prefetch={false}>Wróć na stronę główną</Link></p>
     <div role="tablist" aria-label="Dostęp do konta" className={styles.controls}>
       {[false, true].map(value => <button key={String(value)} type="button" role="tab" aria-selected={signup === value} disabled={busy || googleBusy} onClick={() => { setSignup(value); setError(""); setNotice(""); }}>{value ? "Załóż konto" : "Zaloguj się"}</button>)}
     </div>
@@ -45,7 +47,7 @@ export default function LoginForm() {
       } catch (error) {
         setError(error instanceof SupabaseAuthConfigurationError
           ? error.message
-          : "Nie udało się połączyć z logowaniem. Sprawdź połączenie i publiczną konfigurację Supabase Auth.");
+          : "Nie udało się połączyć z logowaniem. Sprawdź internet i spróbuj ponownie za chwilę.");
       }
       finally { setBusy(false); }
     }}>

@@ -3,8 +3,9 @@ import { createClient } from "@supabase/supabase-js";
 
 // Połączenie z kluczem secret (omija RLS). Świadome wyjątki (AGENTS.md): tabela briefings
 // (automat cron/webhook bez zalogowanej osoby) oraz api_usage i security_events (rejestr użycia,
-// limity, zdarzenia bezpieczeństwa i panel /admin/security). Rozmów, wiadomości, profili ani
-// bazy wiedzy nie czytamy tym połączeniem; te dane idą przez userDb (sesja + RLS).
+// limity, zdarzenia bezpieczeństwa i panel /admin/*). Panel czyta też z conversations wyłącznie
+// user_id i created_at (liczniki) oraz konta z Auth Admin API. Treści rozmów, wiadomości, profili
+// ani bazy wiedzy nie czytamy tym połączeniem; te dane idą przez userDb (sesja + RLS).
 // Wywołuj dopiero po sprawdzeniu sekretu automatu, zalogowanej osoby albo administratora.
 export function getSupabase() {
   const url = process.env.SUPABASE_URL;

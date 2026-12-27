@@ -57,8 +57,8 @@ export default function TravelDashboard() {
   return <main className={`${shared.chat} ${styles.dashboard}`}>
     <header className={shared.header}>
       <div className={shared.brand}>
-        <span className={shared.brandMark} aria-hidden="true">N<span>🍌</span></span>
-        <div><p className={shared.eyebrow}>STUDIO NOVA · PODRÓŻE</p><h1>Dobry plan, spokojna podróż.</h1>
+        <span className={shared.brandMark} aria-hidden="true" />
+        <div><p className={shared.eyebrow}>PLAN TYGODNIA · PODRÓŻE</p><h1>Dobry plan, spokojna podróż.</h1>
           <p className={shared.subtitle}>Pięć źródeł, najważniejsze informacje i mała podpowiedź na drogę.</p></div>
       </div>
       <div className={shared.controls}><ThemeToggle /><Link className={shared.navLink} href="/" prefetch={false}>← Czat</Link></div>

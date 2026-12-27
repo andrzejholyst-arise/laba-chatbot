@@ -1,0 +1,89 @@
+/* Rolka 9:16, 15 s. Kolory --pt-* z app/globals.css, czcionka z layoutu, ruch jak na stronie powitalnej:
+   tylko przesunięcie i przezroczystość, ta sama krzywa. Oś czasu:
+   0–3 s problem · 3–10 s trzy funkcje · 10–15 s nazwa, hasło, adres (zostaje na ekranie). */
+.stage {
+  --ease: cubic-bezier(.2, .7, .2, 1);
+  --move: 1;
+  position: fixed; inset: 0; z-index: 1;
+  display: grid; place-items: center;
+  background: var(--pt-navy-deep);
+  cursor: pointer;
+  user-select: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  /* Bez przesunięć: zostaje tylko pojawianie się i znikanie w tych samych sekundach. */
+  .stage { --move: 0; }
+}
+.visuallyHidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.frame {
+  position: relative; overflow: hidden; isolation: isolate;
+  height: min(100dvh, 100vw * 16 / 9);
+  aspect-ratio: 9 / 16;
+  container-type: inline-size;
+  color: var(--pt-on-navy);
+  background: radial-gradient(120% 70% at 85% 0%, var(--pt-navy-glow) 0%, var(--pt-navy) 48%, var(--pt-navy-deep) 100%);
+  font-family: var(--font-nunito), "Segoe UI", Arial, sans-serif;
+  line-height: 1.15;
+}
+.frame h1, .frame h2, .frame p, .frame ol { margin: 0; padding: 0; }
+
+/* Tło: siatka i kształty w powolnym ruchu, zatrzymane razem z końcem rolki. */
+.backdrop { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.shapes { position: absolute; inset: 0; width: 100%; height: 100%; }
+.shapes circle, .shapes rect { fill: none; stroke-width: 2; }
+.orbA { stroke: color-mix(in srgb, var(--pt-yellow) 50%, transparent); animation: drift 15s var(--ease) both; }
+.orbB { stroke: color-mix(in srgb, var(--pt-on-navy-soft) 20%, transparent); animation: drift 15s var(--ease) reverse both; }
+.orbC { stroke: color-mix(in srgb, var(--pt-yellow) 30%, transparent); animation: drift 15s linear both; }
+@keyframes drift { from { transform: translate(0, 0); } to { transform: translate(calc(-60px * var(--move)), calc(50px * var(--move))); } }
+.grid {
+  position: absolute; inset: 0;
+  background-image: linear-gradient(rgba(255, 255, 255, .05) 1px, transparent 1px), linear-gradient(90deg, rgba(255, 255, 255, .05) 1px, transparent 1px);
+  background-size: 12cqw 12cqw;
+  mask-image: radial-gradient(90% 60% at 60% 35%, #000 30%, transparent 85%);
+}
+.progress { position: absolute; left: 6cqw; right: 6cqw; top: 4cqw; height: 1cqw; border-radius: 1cqw; background: rgba(255, 255, 255, .14); overflow: hidden; }
+.progress span { display: block; height: 100%; background: var(--pt-yellow); transform-origin: left; animation: progress 15s linear both; }
+@keyframes progress { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+.scene { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; gap: 5cqw; padding: 12cqw 8cqw; }
+.eyebrow { display: inline-flex; align-items: center; gap: 3cqw; font-size: 4cqw; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--pt-on-navy-soft); }
+.eyebrow::before { content: ""; flex: none; width: 7cqw; height: .9cqw; border-radius: 1cqw; background: var(--pt-yellow); }
+
+/* 0–3 s: problem */
+.problem { animation: problem 3s var(--ease) both; }
+.problem h1 { font-size: 12.5cqw; font-weight: 850; letter-spacing: -.035em; line-height: 1.04; }
+@keyframes problem {
+  0% { opacity: 0; transform: translateY(calc(10cqw * var(--move))); }
+  25% { opacity: 1; transform: none; }
+  85% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateY(calc(-8cqw * var(--move))); }
+}
+
+/* 3–10 s: trzy funkcje, jedna po drugiej; poprzednia przygasa. */
+.features { animation: features 7s 3s var(--ease) both; }
+@keyframes features {
+  0% { opacity: 0; }
+  6% { opacity: 1; }
+  93% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateY(calc(-8cqw * var(--move))); }
+}
+.features ol { list-style: none; display: grid; gap: 4cqw; }
+.features li { display: grid; gap: 1.2cqw; padding: 4.2cqw 5.4cqw; border-radius: 5cqw; background: color-mix(in srgb, var(--pt-navy-deep) 72%, transparent); border: 1px solid rgba(255, 255, 255, .14); border-left: 1.2cqw solid var(--pt-yellow); }
+.number { font-size: 4cqw; font-weight: 800; color: var(--pt-yellow); letter-spacing: .1em; }
+.features h2 { font-size: 6.8cqw; font-weight: 850; letter-spacing: -.02em; }
+.features li p { font-size: 4.4cqw; line-height: 1.35; color: var(--pt-on-navy-soft); }
+.f1 { animation: card .8s 3.3s var(--ease) both, dim .6s 5.6s var(--ease) forwards; }
+.f2 { animation: card .8s 5.6s var(--ease) both, dim .6s 7.9s var(--ease) forwards; }
+.f3 { animation: card .8s 7.9s var(--ease) both; }
+@keyframes card { from { opacity: 0; transform: translateX(calc(14cqw * var(--move))); } to { opacity: 1; transform: none; } }
+@keyframes dim { from { opacity: 1; } to { opacity: .5; } }
+
+/* 10–15 s: nazwa, hasło, adres. Zostają na ostatniej planszy. */
+.final { gap: 7cqw; }
+.final > * { animation: rise .9s var(--ease) both; }
+.logo { animation-delay: 10.1s !important; display: inline-flex; align-items: center; gap: 3cqw; font-size: 6.4cqw; font-weight: 850; }
+.logoMark { width: 7cqw; height: 7cqw; background: url("/icon.svg") center / contain no-repeat; }
+.final h2 { animation-delay: 10.5s; font-size: 12cqw; font-weight: 850; letter-spacing: -.035em; line-height: 1.04; }
+.accent { color: var(--pt-yellow); }
+.frame .address { animation-delay: 11.3s !important; align-self: flex-start; padding: 2.6cqw 5cqw; border-radius: 3.4cqw; background: var(--pt-yellow); color: var(--pt-on-yellow); font-size: 5.2cqw; font-weight: 800; overflow-wrap: anywhere; }
+@keyframes rise { from { opacity: 0; transform: translateY(calc(10cqw * var(--move))); } to { opacity: 1; transform: none; } }

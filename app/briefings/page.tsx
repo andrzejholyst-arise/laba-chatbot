@@ -8,7 +8,7 @@ import { listBriefings, type StoredBriefing } from "../../lib/briefing-store";
 import ThemeToggle from "../theme-toggle";
 import styles from "./briefings.module.css";
 
-export const metadata: Metadata = { title: "Briefingi — Studio Nova" };
+export const metadata: Metadata = { title: "Briefingi" };
 
 // Zamienia adresy https:// w treści na linki; reszta jest zwykłym tekstem.
 function withLinks(text: string) {
@@ -28,13 +28,14 @@ async function ProtectedBriefings() {
   await requirePageUser();
   let items: StoredBriefing[] = [], error = "";
   try { items = await listBriefings(20); }
-  catch (cause) { error = cause instanceof Error ? cause.message : "Nie udało się wczytać briefingów."; }
-  return <main className={styles.page}>
-    <header className={styles.header}><div><p>STUDIO NOVA</p><h1>Briefingi</h1></div><ThemeToggle /></header>
-    <nav className={styles.navigation}><Link href="/" prefetch={false}>Wróć do czatu</Link><Link href="/misje" prefetch={false}>Misje</Link></nav>
-    <p>Ostatnie 20 raportów porannych i reakcji na zdarzenia, wspólne dla wszystkich zalogowanych. Godziny w czasie polskim. Kliknij wpis, żeby zobaczyć pełną treść.</p>
-    {error && <p className={styles.error} role="alert">{error}</p>}
-    {!error && !items.length && <p>Nie ma jeszcze żadnych briefingów.</p>}
+  // Szczegóły błędu tylko w logu serwera; na stronie zwykły komunikat.
+  catch (cause) { console.error("[briefings] odczyt nieudany", cause instanceof Error ? cause.message : cause); error = "Nie udało się wczytać briefingów. Odśwież stronę za chwilę."; }
+  return <main className={`app-page ${styles.page}`}>
+    <header className="app-header"><div><p className="page-eyebrow">Plan Tygodnia</p><h1>Briefingi</h1></div><ThemeToggle variant="plain" /></header>
+    <nav className="app-nav"><Link href="/" prefetch={false}>Wróć do czatu</Link><Link href="/misje" prefetch={false}>Misje</Link></nav>
+    <p className="app-lead">Ostatnie 20 raportów porannych i reakcji na zdarzenia, wspólne dla wszystkich zalogowanych. Godziny w czasie polskim. Kliknij wpis, żeby zobaczyć pełną treść.</p>
+    {error && <p className="app-error" role="alert">{error}</p>}
+    {!error && !items.length && <p className="app-empty"><strong>Nie ma jeszcze żadnych briefingów.</strong>Pierwszy pojawi się tu po porannym automacie albo po zdarzeniu z webhooka.</p>}
     <ol className={styles.list} aria-label="Briefingi">{items.map(item => <li key={item.id} className={styles.card}>
       <details>
         <summary className={styles.summary}>
@@ -50,5 +51,5 @@ async function ProtectedBriefings() {
 }
 
 export default function BriefingsPage() {
-  return <Suspense fallback={<p role="status">Sprawdzam dostęp…</p>}><ProtectedBriefings /></Suspense>;
+  return <Suspense fallback={<p className="page-loading" role="status">Wczytuję…</p>}><ProtectedBriefings /></Suspense>;
 }

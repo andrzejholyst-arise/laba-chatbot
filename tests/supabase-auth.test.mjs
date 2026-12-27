@@ -68,16 +68,22 @@ test("Supabase Auth: rzeczywisty klient SSR, weryfikacja i odmowa przed bazą/mo
   });
   const { proxy } = await app("proxy.ts");
   await t.test("Proxy: strony do /login, API 401, logowanie i callback dostępne", async () => {
-    for (const path of ["/", "/history", "/profile", "/upload?x=1", "/dashboard", "/admin/security", "/unknown"]) {
+    for (const path of ["/history", "/profile", "/upload?x=1", "/dashboard", "/admin/security", "/admin/dashboard", "/admin/users", "/plan", "/misje", "/witaj", "/rolka/x", "/manifest.webmanifest/x", "/opengraph-image", "/unknown"]) {
       const response = await proxy(new NextRequest(`http://localhost${path}`));
       assert.equal(response.status, 307);
-      assert.equal(response.headers.get("location"), path === "/" ? "http://localhost/login" : `http://localhost/login?next=${encodeURIComponent(path)}`);
+      assert.equal(response.headers.get("location"), `http://localhost/login?next=${encodeURIComponent(path)}`);
     }
+    // Bez sesji / pokazuje stronę powitalną (adres w przeglądarce się nie zmienia), nie czat.
+    const landing = await proxy(new NextRequest("http://localhost/"));
+    assert.equal(landing.status, 200);
+    assert.equal(landing.headers.get("x-middleware-rewrite"), "http://localhost/witaj");
+    assert.match(landing.headers.get("cache-control"), /no-store/);
     const { safeNext } = await app("lib/safe-next.ts");
     assert.equal(safeNext("/upload?x=1"), "/upload?x=1");
     for (const bad of ["//evil.com", "https://evil.com", "/\\evil.com", "/login", "/api/agent", "javascript:alert(1)", "", null, "/a\nb"]) assert.equal(safeNext(bad), "/");
     assert.equal((await proxy(new NextRequest("http://localhost/api/agent"))).status, 401);
-    for (const path of ["/login", "/auth/callback?code=test"]) assert.equal((await proxy(new NextRequest(`http://localhost${path}`))).status, 200);
+    assert.equal((await proxy(new NextRequest("http://localhost/api/admin/users", { method: "POST" }))).status, 401);
+    for (const path of ["/login", "/auth/callback?code=test", "/rolka", "/manifest.webmanifest"]) assert.equal((await proxy(new NextRequest(`http://localhost${path}`))).status, 200);
   });
   await t.test("Proxy odświeża wygasłą sesję i przekazuje nowe cookies oraz zakaz cache", async t => {
     const calls = [];
@@ -97,6 +103,15 @@ test("Supabase Auth: rzeczywisty klient SSR, weryfikacja i odmowa przed bazą/mo
     assert.equal(response.cookies.get("chat-session"), undefined, "Ciasteczko chat-session nie jest już potrzebne: historię rozdziela user_id");
     assert.match(response.headers.get("cache-control"), /no-store/);
     assert.match(response.headers.get("x-middleware-request-cookie"), /sb-project-auth-token/);
+  });
+  await t.test("Konto zablokowane w panelu (banned_until w przyszłości) od razu traci dostęp", async t => {
+    t.mock.method(globalThis, "fetch", async () => Response.json({ ...user, banned_until: new Date(Date.now() + 86_400_000).toISOString() }));
+    const response = await proxy(new NextRequest("http://localhost/history", { headers: { Cookie: cookie() } }));
+    assert.equal(response.status, 307);
+    assert.match(response.headers.get("location"), /\/login/);
+    t.mock.restoreAll();
+    t.mock.method(globalThis, "fetch", async () => Response.json({ ...user, banned_until: new Date(Date.now() - 1000).toISOString() }));
+    assert.equal((await proxy(new NextRequest("http://localhost/history", { headers: { Cookie: cookie() } }))).status, 200, "Wygasła blokada nie zatrzymuje");
   });
   await t.test("Polskie komunikaty nie pokazują surowych błędów Supabase", async () => {
     const { authErrorMessage } = await app("lib/auth-errors.ts");

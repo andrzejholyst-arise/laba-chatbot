@@ -2,6 +2,7 @@ import "server-only";
 import type { User } from "@supabase/supabase-js";
 import { getSupabase } from "./supabase";
 import { czasPL, warsawDay } from "./briefing-format";
+import { isBanned } from "./ban";
 
 // Rejestr użycia modelu (api_usage), limity i zdarzenia bezpieczeństwa (security_events).
 // Obie tabele mają RLS bez polityk: zapis i odczyt tylko po stronie serwera kluczem secret
@@ -14,7 +15,8 @@ const PAGE = 1000;
 
 export type SecurityEventKind =
   | "odrzucone wejście" | "odrzucony dokument" | "zatrzymana odpowiedź"
-  | "limit godzinowy" | "limit dzienny" | "brak dostępu";
+  | "limit godzinowy" | "limit dzienny" | "brak dostępu"
+  | "blokada konta" | "odblokowanie konta";
 
 export function dailyTokenLimit() {
   const value = process.env.DAILY_TOKEN_LIMIT?.trim();
@@ -114,6 +116,8 @@ export type UsageRecord = { meter: UsageMeter; finish: () => Promise<void> };
 // Gdy limitu nie da się sprawdzić, odmawiamy (503) zamiast przepuszczać bez kontroli.
 export async function guardUsage(user: User | null) {
   if (!user) throw new UsageError("Sesja wygasła. Zaloguj się ponownie.", 401, "unauthorized");
+  // Druga linia obrony: konto zablokowane w panelu nie wywoła modelu, nawet gdyby ominęło lib/auth.ts.
+  if (isBanned(user)) throw new UsageError("To konto jest zablokowane.", 403, "account_blocked");
   let limits: LimitResult;
   try { limits = await checkUsageLimits(user); }
   catch { throw new UsageError("Nie udało się sprawdzić limitu użycia. Spróbuj ponownie za chwilę.", 503, "usage_unavailable"); }

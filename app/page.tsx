@@ -24,7 +24,7 @@ async function ProtectedChat({ searchParams }: { searchParams: ChatSearchParams 
 
 export default function Home({ searchParams }: { searchParams: ChatSearchParams }) {
   return (
-    <Suspense fallback={<p role="status">Sprawdzam dostęp…</p>}>
+    <Suspense fallback={<p className="page-loading" role="status">Wczytuję…</p>}>
       <ProtectedChat searchParams={searchParams} />
     </Suspense>
   );

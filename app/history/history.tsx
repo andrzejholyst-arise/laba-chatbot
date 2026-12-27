@@ -63,25 +63,25 @@ export default function History() {
     return () => { controller.abort(); pending.current = false; };
   }, []);
 
-  return <main className={styles.page}>
+  return <main className={`app-page ${styles.page}`}>
     <aside className={styles.sidebar}>
-      <Link href="/" prefetch={false} className={styles.brand}>Studio Nova</Link>
+      <Link href="/" prefetch={false} className={styles.brand}>Plan Tygodnia</Link>
       <p>Twoje rozmowy</p>
       <Link href="/?new=1" prefetch={false} className={styles.newChat}>＋ Nowa rozmowa</Link>
       <Link href="/" prefetch={false}>Wróć do czatu →</Link>
-      <ThemeToggle />
+      <ThemeToggle variant="plain" />
     </aside>
     <section className={styles.content} aria-labelledby="history-title" aria-busy={loading}>
       <header className={styles.header}>
-        <div><p className={styles.eyebrow}>STUDIO NOVA</p><h1 id="history-title">Historia rozmów</h1></div>
-        <button type="button" disabled={loading || !!deleting} onClick={() => void load()}>Odśwież</button>
+        <div><p className="page-eyebrow">Plan Tygodnia</p><h1 id="history-title">Historia rozmów</h1></div>
+        <button type="button" className="btn-secondary" disabled={loading || !!deleting} onClick={() => void load()}>Odśwież</button>
       </header>
       <p className={styles.description}>Wybierz rozmowę, aby wrócić do niej i kontynuować.</p>
-      {error && <p className={styles.error} role="alert">{error} <button type="button" disabled={loading} onClick={() => void load()}>Spróbuj ponownie</button></p>}
-      {loading && <p role="status">Wczytuję historię…</p>}
-      {!loading && !error && !items.length && <div className={styles.empty}>
-        <h2>Ułóżmy pierwszą dobrą odpowiedź</h2>
-        <p>Masz wiadomość od klienta? Wklej ją w czacie, a pomogę Ci przygotować krótką, uprzejmą odpowiedź w stylu Studio Nova.</p>
+      {error && <p className="app-error" role="alert">{error} <button type="button" disabled={loading} onClick={() => void load()}>Spróbuj ponownie</button></p>}
+      {loading && <p className="app-status" role="status">Wczytuję historię…</p>}
+      {!loading && !error && !items.length && <div className="app-empty">
+        <strong>Nie masz jeszcze zapisanych rozmów.</strong>
+        <p>Wklej w czacie listę zadań na ten tydzień, a rozmowa zapisze się tutaj.</p>
         <Link href="/?new=1" prefetch={false}>Zacznijmy rozmowę →</Link>
       </div>}
       <ol className={styles.list} aria-label="Zapisane rozmowy">

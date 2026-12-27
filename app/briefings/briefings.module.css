@@ -1,9 +1,4 @@
-.page { max-width: 960px; padding: 36px 22px 70px; margin: 0 auto; }
-.header { display: flex; justify-content: space-between; align-items: center; gap: 20px; }
-.header p { font-size: .75rem; letter-spacing: .15em; }
-.navigation { display: flex; gap: 18px; flex-wrap: wrap; }
 .page a { color: inherit; }
-.error { color: var(--error-text); }
 .list { list-style: none; margin: 28px 0 0; padding: 0; display: grid; gap: 12px; }
 .card { border: 1px solid var(--border); border-radius: 14px; overflow-wrap: anywhere; }
 .summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 14px 18px; cursor: pointer; list-style: none; }

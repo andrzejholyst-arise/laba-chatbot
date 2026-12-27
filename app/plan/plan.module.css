@@ -1,0 +1,48 @@
+/* Plan Tygodnia: granat z żółtym akcentem, dużo wolnego miejsca. Własna paleta, niezależna od czatu. */
+.page {
+  /* Kolory z app/globals.css (--pt-*). */
+  --navy: var(--pt-ink);
+  --navy-soft: var(--pt-ink-soft);
+  --yellow: var(--pt-yellow);
+  --paper: var(--pt-paper);
+  --card: var(--pt-card);
+  --line: var(--pt-line);
+  --plan-error: var(--pt-error);
+  min-height: 100vh;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 64px max(24px, calc((100% - 832px) / 2)) 96px;
+  color: var(--navy);
+  line-height: 1.65;
+  background: var(--paper);
+}
+.header { margin-bottom: 56px; }
+.kicker { display: inline-block; margin: 0 0 18px; padding-bottom: 4px; border-bottom: 3px solid var(--yellow); font-size: .8rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+.header h1 { margin: 0 0 16px; font-size: clamp(1.7rem, 4vw, 2.4rem); line-height: 1.25; font-weight: 600; }
+.lead { max-width: 620px; margin: 0; color: var(--navy-soft); font-size: 1.05rem; }
+.navigation { margin-top: 24px; }
+.page a { color: inherit; text-underline-offset: 4px; }
+.form { display: grid; gap: 40px; }
+.block { display: grid; gap: 10px; padding: 32px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); }
+.block h2 { margin: 0 0 4px; font-size: 1.15rem; font-weight: 600; }
+.block ul { margin: 0; padding-left: 20px; }
+.hint { margin: 0 0 8px; color: var(--navy-soft); font-size: .93rem; }
+.page label { margin-top: 10px; font-weight: 600; }
+.page textarea { box-sizing: border-box; width: 100%; padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); color: inherit; font: inherit; line-height: 1.6; resize: vertical; }
+.page textarea:focus { outline: 2px solid var(--yellow); outline-offset: 1px; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; margin-top: 12px; color: var(--navy-soft); }
+.page button { border: 0; border-radius: 12px; padding: 13px 22px; background: var(--yellow); color: var(--pt-on-yellow); font: inherit; font-weight: 600; cursor: pointer; }
+.page button.secondary { background: transparent; color: inherit; border: 1px solid var(--line); }
+.page button:disabled { opacity: .55; cursor: not-allowed; }
+.page button:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
+.error { margin: 8px 0 0; color: var(--plan-error); }
+.result { margin-top: 64px; display: grid; gap: 40px; }
+.days { list-style: none; margin: 0; padding: 0; display: grid; gap: 20px; }
+.day { padding: 28px 32px; border: 1px solid var(--line); border-left: 4px solid var(--yellow); border-radius: 16px; background: var(--card); }
+.day h3 { margin: 0 0 14px; font-size: 1.05rem; font-weight: 600; text-transform: capitalize; }
+.tasks { margin: 0; padding-left: 22px; display: grid; gap: 14px; }
+.tasks li { display: grid; gap: 2px; }
+.when { color: var(--navy-soft); font-size: .93rem; }
+.why { color: var(--navy-soft); font-size: .93rem; }
+.free { margin: 0; color: var(--navy-soft); }
+.note { margin: 0; padding: 24px 28px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); }

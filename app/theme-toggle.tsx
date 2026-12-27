@@ -11,7 +11,9 @@ function apply(theme: Theme) {
   else document.documentElement.dataset.theme = theme;
 }
 
-export default function ThemeToggle() {
+// variant: "chat" — w nagłówkach stron z chat.module.css; "plain" i "navy" — wspólna klasa z globals.css
+// (na jasnym tle albo na granatowym pasku strony powitalnej).
+export default function ThemeToggle({ variant = "chat" }: { variant?: "chat" | "plain" | "navy" }) {
   const [theme, setTheme] = useState<Theme>("system");
   useEffect(() => {
     const sync = () => {
@@ -26,7 +28,7 @@ export default function ThemeToggle() {
   }, []);
   const next: Theme = theme === "system" ? "light" : theme === "light" ? "dark" : "system";
   const labels = { system: "System", light: "Jasny", dark: "Ciemny" };
-  return <button className={styles.themeToggle} type="button"
+  return <button className={variant === "chat" ? styles.themeToggle : `theme-toggle${variant === "navy" ? " on-navy" : ""}`} type="button"
     aria-label={`Motyw: ${labels[theme]}. Przełącz na ${labels[next].toLowerCase()}`}
     title="Zmień motyw: system → jasny → ciemny" onClick={() => {
       setTheme(next); apply(next);
@@ -35,6 +37,6 @@ export default function ThemeToggle() {
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
       <circle cx="12" cy="12" r="8" /><path d="M12 4a8 8 0 0 1 0 16Z" fill="currentColor" stroke="none" />
     </svg>
-    {labels[theme]}
+    <span className="theme-toggle-label">{labels[theme]}</span>
   </button>;
 }

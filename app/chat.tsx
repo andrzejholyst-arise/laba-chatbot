@@ -45,6 +45,9 @@ function AccountAvatar({ url, label }: { url: string | null; label: string }) {
   return <span className={styles.avatarFallback} aria-hidden="true">{[...label.trim()][0]?.toLocaleUpperCase("pl") ?? "?"}</span>;
 }
 
+// Przykładowe pytanie z PRODUKT.md: jeden gotowy przykład do kliknięcia w pustej rozmowie.
+const PLAN_EXAMPLE = "Mam 12 zadań i 3 wolne wieczory. Ułóż mi plan na ten tydzień.";
+
 export default function Chat({ demoCases, initialConversationId, startNew = false, userEmail, displayName = null, avatarUrl = null, isAdmin = false }: {
   userEmail: string; isAdmin?: boolean; displayName?: string | null; avatarUrl?: string | null; demoCases: DemoCase[]; initialConversationId?: string; startNew?: boolean;
 }) {
@@ -164,8 +167,8 @@ export default function Chat({ demoCases, initialConversationId, startNew = fals
 
   useEffect(() => () => { void stop(); }, [stop]);
 
-  async function sendText(responseFormat: "text" | "audio" = "text") {
-    const text = input.trim();
+  async function sendText(responseFormat: "text" | "audio" = "text", preset?: string) {
+    const text = (preset ?? input).trim();
     if (!text || busy || leaving || stopping.current || messageSending.current || imageGeneration.current || photoValidation.current) return;
     taskStarted.current = performance.now();
     messageSending.current = true;
@@ -216,13 +219,13 @@ export default function Chat({ demoCases, initialConversationId, startNew = fals
     <main className={styles.chat}>
       <header className={styles.header}>
         <div className={styles.brand}>
-          <span className={styles.brandMark} aria-hidden="true">N<span>🍌</span></span>
-          <div><p className={styles.eyebrow}>TWÓJ ASYSTENT</p><h1>Studio Nova</h1>
+          <span className={styles.brandMark} aria-hidden="true" />
+          <div><p className={styles.eyebrow}>TWÓJ ASYSTENT</p><h1>Plan Tygodnia</h1>
             {!signedOut && <p className={`${styles.subtitle} ${styles.account}`}>
               <AccountAvatar url={avatarUrl} label={displayName ?? userEmail} />
               <span title={userEmail}>{displayName ?? userEmail}</span>
             </p>}
-            <p className={styles.subtitle}>Przestrzeń na dobre odpowiedzi i nowe pomysły.</p></div>
+            <p className={styles.subtitle}>Trzy najważniejsze sprawy na każdy dzień tygodnia.</p></div>
         </div>
       <div className={styles.controls}>
         <ThemeToggle />
@@ -232,9 +235,10 @@ export default function Chat({ demoCases, initialConversationId, startNew = fals
         <Link className={styles.navLink} href="/upload" prefetch={false}>Baza wiedzy</Link>
         <Link className={styles.navLink} href="/email-triage" prefetch={false}>Triage</Link>
         <Link className={styles.navLink} href="/misje" prefetch={false}>Misje</Link>
+        <Link className={styles.navLink} href="/plan" prefetch={false}>Plan tygodnia</Link>
         <Link className={styles.navLink} href="/briefings" prefetch={false}>Briefingi</Link>
         <Link className={styles.navLink} href="/dashboard" prefetch={false}>Podróże ↗</Link>
-        {isAdmin && <Link className={styles.navLink} href="/admin/security" prefetch={false}>Bezpieczeństwo</Link>}
+        {isAdmin && <Link className={styles.navLink} href="/admin/dashboard" prefetch={false}>Panel</Link>}
         <button type="button" disabled={leaving || imageBusy} onClick={async () => {
           setLeaving(true);
           setLogoutError("");
@@ -276,8 +280,8 @@ export default function Chat({ demoCases, initialConversationId, startNew = fals
         aria-busy={busy}
       >
         {messages.length === 0 && <div className={styles.emptyState}>
-          <span className={styles.emptyIcon} aria-hidden="true">🐒</span>
-          <p className={styles.eyebrow}>STUDIO NOVA</p>
+          <span className={styles.emptyIcon} aria-hidden="true" />
+          <p className={styles.eyebrow}>PLAN TYGODNIA</p>
           <h2>{greetingReady ? greetingName ? `Dzień dobry, ${greetingName}!` : "Dzień dobry!" : "Od czego zaczniemy?"}</h2>
           {greetingReady && firstVisit && <>
             <p>{onboardingMessage.split(` ${onboardingQuestions.name}`)[0].replace(/^Dzień dobry!\s*/, "")}</p>
@@ -286,6 +290,9 @@ export default function Chat({ demoCases, initialConversationId, startNew = fals
           {greetingReady && !greetingName && !firstVisit && <p>Jak mam się do Ciebie zwracać?</p>}
           {!greetingReady && !greetingError && <p role="status">Przygotowuję powitanie…</p>}
           {greetingError && <p role="alert">{greetingError} <button type="button" onClick={() => void loadGreeting()}>Spróbuj ponownie</button></p>}
+          <button type="button" className={styles.planExample} disabled={busy || leaving} onClick={() => void sendText("text", PLAN_EXAMPLE)}>
+            <span>Przykład</span>{PLAN_EXAMPLE}
+          </button>
           <p>Przygotuj szkic odpowiedzi dla klienta, zadaj pytanie lub stwórz obraz. Możesz też dodać zdjęcie.</p>
           <small>Ty wybierasz temat. Ja pomagam go rozwinąć.</small>
         </div>}
